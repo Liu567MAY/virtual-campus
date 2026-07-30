@@ -108,7 +108,10 @@ class RoadConnection:
             ensure_snake_case(node_name)
         if self.node_name in self.connected_node_names:
             raise ValueError("a node cannot connect to itself")
-        if tuple(sorted(self.connected_node_names)) != self.connected_node_names:
+        if (
+            len(set(self.connected_node_names)) != len(self.connected_node_names)
+            or tuple(sorted(self.connected_node_names)) != self.connected_node_names
+        ):
             raise ValueError("connected node names must be sorted and unique")
 
 

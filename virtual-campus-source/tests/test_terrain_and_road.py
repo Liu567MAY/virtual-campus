@@ -186,6 +186,7 @@ class TerrainAndRoadTest(unittest.TestCase):
             ("Bad Node", ()),
             ("node", ["alpha"]),
             ("node", ("zebra", "alpha")),
+            ("node", ("alpha", "alpha")),
             ("node", ("node",)),
         ):
             with self.subTest(node_name=node_name, neighbours=neighbours):
