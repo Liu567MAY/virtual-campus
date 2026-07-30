@@ -87,8 +87,11 @@ class RoadNetwork:
                 raise ValueError("segment endpoints must be distinct")
             start = node_by_name[segment.start_node].position
             end = node_by_name[segment.end_node].position
-            if math.hypot(end[0] - start[0], end[2] - start[2]) == 0:
+            horizontal_length = math.hypot(end[0] - start[0], end[2] - start[2])
+            if not math.isfinite(horizontal_length) or horizontal_length == 0:
                 raise ValueError("segment must have non-zero horizontal length")
+            if not all(math.isfinite(height) for height in (segment.elevation, segment.elevation + segment.thickness)):
+                raise ValueError("segment elevations must be finite")
             connection = frozenset((segment.start_node, segment.end_node))
             if connection in connections:
                 raise ValueError("duplicate undirected node connection")
@@ -133,6 +136,8 @@ def _segment_mesh(segment: RoadSegment, start: Vec3, end: Vec3) -> MeshPrimitive
         (end[0] - perpendicular_x, top, end[2] - perpendicular_z),
         (end[0] + perpendicular_x, top, end[2] + perpendicular_z),
     )
+    if any(not math.isfinite(value) for vertex in vertices for value in vertex):
+        raise ValueError("road mesh vertices must be finite")
     return MeshPrimitive(
         name=f"geo_{segment.name}",
         vertices=vertices,

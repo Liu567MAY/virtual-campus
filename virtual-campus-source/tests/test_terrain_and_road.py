@@ -138,6 +138,38 @@ class TerrainAndRoadTest(unittest.TestCase):
         self.assertEqual(len(first.faces), 6)
         self.assertEqual(second.color, parse_hex_color("#112233"))
 
+    def test_road_rejects_finite_inputs_that_overflow_derived_geometry(self):
+        overflow_length_nodes = (
+            RoadNode("west", (-1e308, 0.0, 0.0)),
+            RoadNode("east", (1e308, 0.0, 0.0)),
+        )
+        with self.assertRaises(ValueError):
+            RoadNetwork(
+                "overflow_length",
+                overflow_length_nodes,
+                (RoadSegment("west_to_east", "west", "east", 1.0),),
+            )
+
+        normal_nodes = (
+            RoadNode("low", (0.0, 0.0, 0.0)),
+            RoadNode("high", (10.0, 0.0, 0.0)),
+        )
+        with self.assertRaises(ValueError):
+            RoadNetwork(
+                "overflow_height",
+                normal_nodes,
+                (RoadSegment("low_to_high", "low", "high", 1.0, 1e308, 1e308),),
+            )
+
+        normal_network = RoadNetwork(
+            "finite_geometry",
+            normal_nodes,
+            (RoadSegment("finite_road", "low", "high", 1.0),),
+        )
+        self.assertTrue(
+            all(math.isfinite(value) for primitive in road_primitives(normal_network) for vertex in primitive.vertices for value in vertex)
+        )
+
     def test_road_connections_preserve_nodes_and_sort_neighbours(self):
         network = RoadNetwork(
             name="connections",
