@@ -19,6 +19,7 @@ _EXPORT_OPTIONS = {
     "export_materials": "EXPORT",
     "export_normals": True,
     "export_draco_mesh_compression_enable": False,
+    "use_active_scene": True,
 }
 
 
@@ -34,17 +35,15 @@ def _load_bpy() -> Any:
 
 def _output_path(value: str | Path) -> Path:
     path = Path(value)
-    if path.suffix.lower() != ".glb":
+    if path.suffix != ".glb":
         raise ValueError("GLB output path must have a .glb suffix")
     path = path.resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     return path
 
 
-def _objects(bpy_module: Any) -> tuple[Any, ...]:
-    objects = bpy_module.data.objects
-    values = getattr(objects, "values", None)
-    return tuple(values() if callable(values) else objects)
+def _scene_objects(bpy_module: Any) -> tuple[Any, ...]:
+    return tuple(bpy_module.context.scene.objects)
 
 
 def _ensure_metric_units(bpy_module: Any) -> None:
@@ -62,11 +61,12 @@ def _ensure_snake_case(name: object) -> str:
 
 
 def _scene_meshes(bpy_module: Any) -> tuple[Any, ...]:
-    meshes = tuple(obj for obj in _objects(bpy_module) if obj.type == "MESH")
+    objects = _scene_objects(bpy_module)
+    for obj in objects:
+        _ensure_snake_case(obj.name)
+    meshes = tuple(obj for obj in objects if obj.type == "MESH")
     if not meshes:
         raise ValueError("scene must contain at least one mesh object")
-    for obj in meshes:
-        _ensure_snake_case(obj.name)
     return meshes
 
 
@@ -102,7 +102,7 @@ def _asset_meshes(bpy_module: Any, object_names: Sequence[str]) -> tuple[Any, ..
         raise ValueError("asset object names must be strings")
     if len(set(object_names)) != len(object_names):
         raise ValueError("asset object names must not contain duplicates")
-    by_name = {obj.name: obj for obj in _objects(bpy_module)}
+    by_name = {obj.name: obj for obj in _scene_objects(bpy_module)}
     meshes = []
     for name in object_names:
         _ensure_snake_case(name)
@@ -126,7 +126,7 @@ def export_asset(
     path = _output_path(output_path)
     _ensure_metric_units(bpy)
     meshes = _asset_meshes(bpy, object_names)
-    objects = _objects(bpy)
+    objects = _scene_objects(bpy)
     view_objects = bpy.context.view_layer.objects
     selected = {obj: obj.select_get() for obj in objects}
     active = view_objects.active
@@ -146,7 +146,7 @@ def export_asset(
 def validate_glb(path: str | Path) -> dict[str, object]:
     """Decode and validate the required structural parts of a glTF 2.0 GLB."""
     file_path = Path(path)
-    if file_path.suffix.lower() != ".glb":
+    if file_path.suffix != ".glb":
         raise ValueError("GLB path must have a .glb suffix")
     try:
         payload = file_path.read_bytes()

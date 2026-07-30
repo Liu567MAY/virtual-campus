@@ -51,12 +51,13 @@ class _Exporter:
 
 
 class _Bpy:
-    def __init__(self, objects, result={"FINISHED"}, unit_system="METRIC", scale_length=1.0):
+    def __init__(self, objects, result={"FINISHED"}, unit_system="METRIC", scale_length=1.0, scene_objects=None):
+        scene_objects = objects if scene_objects is None else scene_objects
         self.data = type("Data", (), {"objects": {obj.name: obj for obj in objects}})()
         self.context = type("Context", (), {
             "scene": type("Scene", (), {"unit_settings": type("Units", (), {
                 "system": unit_system, "scale_length": scale_length,
-            })()})(),
+            })(), "objects": scene_objects})(),
             "view_layer": type("ViewLayer", (), {"objects": type("ViewObjects", (), {
                 "active": objects[0] if objects else None,
             })()})(),
@@ -86,7 +87,7 @@ class ExportPipelineTest(unittest.TestCase):
             "filepath": str(result), "export_format": "GLB", "export_yup": True,
             "use_selection": False, "export_animations": False, "export_cameras": False,
             "export_lights": False, "export_materials": "EXPORT", "export_normals": True,
-            "export_draco_mesh_compression_enable": False,
+            "export_draco_mesh_compression_enable": False, "use_active_scene": True,
         }])
 
     def test_asset_export_selects_exact_meshes_and_restores_state(self):
@@ -97,7 +98,12 @@ class ExportPipelineTest(unittest.TestCase):
         self.assertTrue(self.mesh_one.select_get())
         self.assertFalse(self.mesh_two.select_get())
         self.assertIs(self.bpy.context.view_layer.objects.active, original_active)
-        self.assertTrue(self.bpy.exporter.calls[0]["use_selection"])
+        self.assertEqual(self.bpy.exporter.calls, [{
+            "filepath": str(result), "export_format": "GLB", "export_yup": True,
+            "use_selection": True, "export_animations": False, "export_cameras": False,
+            "export_lights": False, "export_materials": "EXPORT", "export_normals": True,
+            "export_draco_mesh_compression_enable": False, "use_active_scene": True,
+        }])
 
     def test_asset_export_restores_state_when_exporter_fails(self):
         bpy = _Bpy([self.mesh_one, self.mesh_two], result={"CANCELLED"})
@@ -112,6 +118,8 @@ class ExportPipelineTest(unittest.TestCase):
             export_scene(Path(self.tempdir.name) / "scene.glb")
         with self.assertRaisesRegex(ValueError, "\.glb"):
             export_scene(Path(self.tempdir.name) / "scene.gltf", bpy_module=self.bpy)
+        with self.assertRaisesRegex(ValueError, "\.glb"):
+            export_scene(Path(self.tempdir.name) / "scene.GLB", bpy_module=self.bpy)
         with self.assertRaisesRegex(ValueError, "metric"):
             export_scene(Path(self.tempdir.name) / "scene.glb", bpy_module=_Bpy([self.mesh_one], unit_system="NONE"))
         with self.assertRaisesRegex(ValueError, "scale"):
@@ -125,6 +133,38 @@ class ExportPipelineTest(unittest.TestCase):
                     export_asset(Path(self.tempdir.name) / "asset.glb", names, bpy_module=self.bpy)
         with self.assertRaisesRegex(ValueError, "snake_case"):
             export_scene(Path(self.tempdir.name) / "scene.glb", bpy_module=_Bpy([_Object("Bad Name")]))
+
+    def test_scene_export_uses_only_current_scene_objects(self):
+        current_mesh = _Object("geo_current")
+        global_bad_name = _Object("Bad Name")
+        bpy = _Bpy([current_mesh, global_bad_name], scene_objects=[current_mesh])
+
+        export_scene(Path(self.tempdir.name) / "current.glb", bpy_module=bpy)
+
+        self.assertEqual(len(bpy.exporter.calls), 1)
+        empty_scene = _Bpy([current_mesh], scene_objects=[])
+        with self.assertRaisesRegex(ValueError, "at least one mesh"):
+            export_scene(Path(self.tempdir.name) / "empty.glb", bpy_module=empty_scene)
+
+    def test_scene_export_rejects_bad_name_in_current_scene(self):
+        current_mesh = _Object("geo_current")
+        current_bad_name = _Object("Bad Name", "EMPTY")
+        bpy = _Bpy([current_mesh, current_bad_name])
+
+        with self.assertRaisesRegex(ValueError, "snake_case"):
+            export_scene(Path(self.tempdir.name) / "bad-name.glb", bpy_module=bpy)
+
+    def test_asset_export_rejects_global_object_not_linked_to_current_scene(self):
+        current_mesh = _Object("geo_current", selected=True)
+        global_mesh = _Object("geo_global")
+        bpy = _Bpy([current_mesh, global_mesh], scene_objects=[current_mesh])
+
+        with self.assertRaisesRegex(ValueError, "does not exist"):
+            export_asset(Path(self.tempdir.name) / "global.glb", ["geo_global"], bpy_module=bpy)
+
+        self.assertEqual(bpy.exporter.calls, [])
+        self.assertTrue(current_mesh.select_get())
+        self.assertFalse(global_mesh.select_get())
 
     def test_validate_glb_decodes_document_and_rejects_malformed_containers(self):
         valid = Path(self.tempdir.name) / "valid.glb"
