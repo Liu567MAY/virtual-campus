@@ -1,0 +1,4 @@
+blend/*
+!blend/.gitkeep
+exports/*
+!exports/.gitkeep
