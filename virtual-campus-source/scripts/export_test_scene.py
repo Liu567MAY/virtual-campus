@@ -45,7 +45,7 @@ def _mesh_node_names(document: dict[str, object]) -> set[str]:
 
 
 def _assert_test_scene(bpy_module) -> None:
-    mesh_names = {obj.name for obj in bpy_module.data.objects if obj.type == "MESH"}
+    mesh_names = {obj.name for obj in bpy_module.context.scene.objects if obj.type == "MESH"}
     assert mesh_names == EXPECTED_OBJECTS
     assert bpy_module.context.scene.unit_settings.system == "METRIC"
     assert bpy_module.context.scene.unit_settings.scale_length == 1.0

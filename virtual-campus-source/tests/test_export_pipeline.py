@@ -9,6 +9,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 from export_glb import export_asset, export_scene, validate_glb
+from export_test_scene import EXPECTED_OBJECTS, _assert_test_scene
 
 
 def _glb_bytes(document=None):
@@ -50,10 +51,15 @@ class _Exporter:
         return self.result
 
 
+class _ObjectStore(dict):
+    def __iter__(self):
+        return iter(self.values())
+
+
 class _Bpy:
     def __init__(self, objects, result={"FINISHED"}, unit_system="METRIC", scale_length=1.0, scene_objects=None):
         scene_objects = objects if scene_objects is None else scene_objects
-        self.data = type("Data", (), {"objects": {obj.name: obj for obj in objects}})()
+        self.data = type("Data", (), {"objects": _ObjectStore({obj.name: obj for obj in objects})})()
         self.context = type("Context", (), {
             "scene": type("Scene", (), {"unit_settings": type("Units", (), {
                 "system": unit_system, "scale_length": scale_length,
@@ -165,6 +171,24 @@ class ExportPipelineTest(unittest.TestCase):
         self.assertEqual(bpy.exporter.calls, [])
         self.assertTrue(current_mesh.select_get())
         self.assertFalse(global_mesh.select_get())
+
+    def test_test_scene_assertion_ignores_global_mesh_outside_current_scene(self):
+        current_objects = [_Object(name) for name in sorted(EXPECTED_OBJECTS)]
+        unlinked_mesh = _Object("geo_unlinked")
+        bpy = _Bpy([*current_objects, unlinked_mesh], scene_objects=current_objects)
+
+        _assert_test_scene(bpy)
+
+    def test_test_scene_assertion_requires_exact_current_scene_mesh_set(self):
+        current_objects = [_Object(name) for name in sorted(EXPECTED_OBJECTS)]
+        missing = _Bpy(current_objects[:-1], scene_objects=current_objects[:-1])
+        extra_object = _Object("geo_extra")
+        extra = _Bpy([*current_objects, extra_object], scene_objects=[*current_objects, extra_object])
+
+        with self.assertRaises(AssertionError):
+            _assert_test_scene(missing)
+        with self.assertRaises(AssertionError):
+            _assert_test_scene(extra)
 
     def test_validate_glb_decodes_document_and_rejects_malformed_containers(self):
         valid = Path(self.tempdir.name) / "valid.glb"
