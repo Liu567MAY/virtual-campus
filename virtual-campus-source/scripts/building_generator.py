@@ -94,7 +94,7 @@ def generate_building(
     body = _mesh(
         f"geo_{name}_body",
         body_vertices,
-        ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)),
+        ((0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)),
         normalized_position,
         material_color,
     )
@@ -107,7 +107,7 @@ def generate_building(
     )
     if roof_type == "flat":
         roof = _mesh(
-            f"roof_{name}", eaves, ((0, 1, 2, 3),), normalized_position, material_color
+            f"roof_{name}", eaves, ((0, 3, 2, 1),), normalized_position, material_color
         )
     else:
         rise = min(normalized_width, normalized_length) * 0.25
@@ -118,7 +118,7 @@ def generate_building(
         roof = _mesh(
             f"roof_{name}",
             roof_vertices,
-            ((0, 1, 5, 4), (3, 4, 5, 2), (0, 4, 3), (1, 2, 5)),
+            ((0, 3, 5, 4), (1, 4, 5, 2), (0, 4, 1), (3, 2, 5)),
             normalized_position,
             material_color,
         )

@@ -11,6 +11,27 @@ from asset_types import MeshPrimitive, parse_hex_color
 from building_generator import BuildingPrimitive, generate_building
 
 
+def _subtract(left, right):
+    return tuple(left[index] - right[index] for index in range(3))
+
+
+def _cross(left, right):
+    return (
+        left[1] * right[2] - left[2] * right[1],
+        left[2] * right[0] - left[0] * right[2],
+        left[0] * right[1] - left[1] * right[0],
+    )
+
+
+def _dot(left, right):
+    return sum(left[index] * right[index] for index in range(3))
+
+
+def _face_normal(vertices, face):
+    base = vertices[face[0]]
+    return _cross(_subtract(vertices[face[1]], base), _subtract(vertices[face[2]], base))
+
+
 class BuildingGeneratorTest(unittest.TestCase):
     def test_flat_building_has_local_y_up_body_and_roof_plane(self):
         building = generate_building(
@@ -38,7 +59,7 @@ class BuildingGeneratorTest(unittest.TestCase):
             (-25.0, 30.0, -40.0), (25.0, 30.0, -40.0),
             (25.0, 30.0, 40.0), (-25.0, 30.0, 40.0),
         ))
-        self.assertEqual(building.roof.faces, ((0, 1, 2, 3),))
+        self.assertEqual(building.roof.faces, ((0, 3, 2, 1),))
 
     def test_pitched_roof_has_z_direction_ridge_and_deterministic_rise(self):
         building = generate_building("teaching_building", 30.0, 50.0, 18.0, roof_type="pitched")
@@ -49,12 +70,57 @@ class BuildingGeneratorTest(unittest.TestCase):
             (0.0, 25.5, -25.0), (0.0, 25.5, 25.0),
         ))
         self.assertEqual(building.roof.faces, (
-            (0, 1, 5, 4), (3, 4, 5, 2), (0, 4, 3), (1, 2, 5),
+            (0, 3, 5, 4), (1, 4, 5, 2), (0, 4, 1), (3, 2, 5),
         ))
         self.assertEqual(len(building.roof.vertices), 6)
         self.assertEqual(building.roof.vertices[4][0], building.roof.vertices[5][0])
         self.assertNotEqual(building.roof.vertices[4][2], building.roof.vertices[5][2])
         self.assertEqual(building.roof.vertices[4][1] - 18.0, 7.5)
+
+    def test_body_faces_are_coplanar_and_oriented_outward(self):
+        building = generate_building("library", 30.0, 50.0, 18.0)
+        body_center = (0.0, 9.0, 0.0)
+
+        for face in building.body.faces:
+            normal = _face_normal(building.body.vertices, face)
+            base = building.body.vertices[face[0]]
+            self.assertNotEqual(normal, (0.0, 0.0, 0.0))
+            for index in face[3:]:
+                self.assertAlmostEqual(
+                    _dot(normal, _subtract(building.body.vertices[index], base)), 0.0
+                )
+            face_center = tuple(
+                sum(building.body.vertices[index][axis] for index in face) / len(face)
+                for axis in range(3)
+            )
+            self.assertGreater(_dot(normal, _subtract(face_center, body_center)), 0.0)
+
+    def test_flat_roof_normal_points_upward(self):
+        roof = generate_building("library", 30.0, 50.0, 18.0).roof
+        normal = _face_normal(roof.vertices, roof.faces[0])
+
+        self.assertEqual(normal[0], 0.0)
+        self.assertGreater(normal[1], 0.0)
+        self.assertEqual(normal[2], 0.0)
+
+    def test_pitched_roof_faces_are_coplanar_and_outward(self):
+        roof = generate_building("teaching_building", 30.0, 50.0, 18.0, roof_type="pitched").roof
+
+        normals = []
+        for face in roof.faces:
+            normal = _face_normal(roof.vertices, face)
+            base = roof.vertices[face[0]]
+            normals.append(normal)
+            self.assertNotEqual(normal, (0.0, 0.0, 0.0))
+            for index in face[3:]:
+                self.assertAlmostEqual(
+                    _dot(normal, _subtract(roof.vertices[index], base)), 0.0
+                )
+
+        self.assertGreater(normals[0][1], 0.0)
+        self.assertGreater(normals[1][1], 0.0)
+        self.assertLess(normals[2][2], 0.0)
+        self.assertGreater(normals[3][2], 0.0)
 
     def test_representative_valid_names(self):
         for name in ("library", "teaching_building", "dormitory", "canteen"):
