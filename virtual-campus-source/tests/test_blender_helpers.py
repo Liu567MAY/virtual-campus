@@ -11,6 +11,7 @@ from asset_types import BoxPrimitive, MeshPrimitive
 from blender_helpers import (
     BlenderMeshData,
     BlenderSceneBuilder,
+    _material_name,
     primitive_to_blender_mesh_data,
     y_up_dimensions_to_z_up,
     y_up_to_z_up,
@@ -131,6 +132,20 @@ class BlenderHelpersTest(unittest.TestCase):
         mesh_data = BlenderMeshData("mesh", (), (), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0))
         with self.assertRaises(FrozenInstanceError):
             mesh_data.name = "changed"
+
+    def test_material_names_distinguish_nearby_colors_deterministically(self):
+        first = (0.5, 0.5, 0.5, 1.0)
+        second = (0.5001, 0.5, 0.5, 1.0)
+
+        first_name = _material_name(first)
+        second_name = _material_name(second)
+
+        self.assertEqual(first_name, _material_name(first))
+        self.assertNotEqual(first_name, second_name)
+        self.assertRegex(first_name, r"^mat_[a-z0-9_]+$")
+        self.assertRegex(second_name, r"^mat_[a-z0-9_]+$")
+        self.assertLessEqual(len(first_name), 63)
+        self.assertLessEqual(len(second_name), 63)
 
 
 if __name__ == "__main__":

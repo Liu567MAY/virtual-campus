@@ -1,9 +1,11 @@
 """Convert Y-up asset plans into Blender's Z-up mesh data."""
 
 from dataclasses import dataclass
+import base64
 import math
 from numbers import Real
 from pathlib import Path
+import struct
 from typing import Any
 
 from asset_types import BoxPrimitive, Color, MeshPrimitive, Primitive, Vec3, ensure_snake_case
@@ -42,6 +44,13 @@ def _color(value: object) -> Color:
     if any(channel < 0.0 or channel > 1.0 for channel in normalized):
         raise ValueError("color channels must be in [0, 1]")
     return normalized  # type: ignore[return-value]
+
+
+def _material_name(color: Color) -> str:
+    """Encode every normalized RGBA double without quantizing color identity."""
+    normalized = tuple(0.0 if channel == 0.0 else channel for channel in _color(color))
+    encoded = base64.b32encode(struct.pack("!4d", *normalized)).decode("ascii")
+    return f"mat_{encoded.rstrip('=').lower()}"
 
 
 def y_up_to_z_up(vector: Vec3) -> Vec3:
@@ -177,8 +186,7 @@ class BlenderSceneBuilder:
         normalized_color = _color(color)
         if normalized_color in self._materials:
             return self._materials[normalized_color]
-        rgba_hex = "".join(f"{round(channel * 255):02x}" for channel in normalized_color)
-        name = f"mat_{rgba_hex}"
+        name = _material_name(normalized_color)
         material = self.bpy.data.materials.get(name)
         if material is None:
             material = self.bpy.data.materials.new(name=name)
