@@ -116,7 +116,7 @@ Blender quit
 
 | 文件 | 字节数 |
 | --- | ---: |
-| `virtual-campus-source/blend/test_scene.blend` | 99488 |
+| `virtual-campus-source/blend/test_scene.blend` | 99467 |
 | `virtual-campus-source/exports/test_scene.glb` | 8248 |
 | `virtual-campus-source/exports/terrain.glb` | 4440 |
 | `virtual-campus-source/exports/teaching_building.glb` | 2748 |
@@ -202,7 +202,7 @@ DIST_MODEL_INTEGRITY_OK byte_equal=true
 源、public、dist 三份 GLB 的 SHA-256 均为：
 
 ```text
-AFDD4EC58620C6723A2146473586AAAD505FF63F037BABA81F7B2C7C8D6690BD
+F017FD651C290BD91E6DCAB2D291E7460E523020431FB9ADC4ED9498F998EAA6
 ```
 
 ## 浏览器状态
@@ -220,16 +220,21 @@ VITE v5.4.21 ready in 445 ms
 Local: http://127.0.0.1:4173/
 ```
 
-但本次 Browser 插件调用被控制器中断，根代理明确要求停止重试并由其完成独立
-浏览器验收。因此本报告没有可诚实记录的 DOM、控制台或截图证据。待根代理在
-`http://127.0.0.1:4173/` 验证：
+根代理已在 `http://127.0.0.1:4173/` 完成独立浏览器验收，记录的真实证据为：
 
-- `/models/test_scene.glb` 请求成功；
 - `#model-status[data-state="loaded"]`；
-- `data-mesh-count="6"`、`data-node-count="6"`；
-- `data-size` 约为 `120 × 25.8 × 100`；
-- canvas 尺寸非零，控制台无错误；
-- 截图可见地形、水面、道路和教学楼。
+- 节点数 `6`、网格数 `6`；
+- 尺寸 `120 × 25.8 × 100`；
+- `/models/test_scene.glb` 返回 HTTP `200`、`Content-Type:
+  model/gltf-binary`，道路面序修复前的响应大小为 `8248` 字节；
+- 浏览器控制台 warnings/errors：无；
+- 截图：
+  `E:/project/virtual-campus/.worktrees/codex-blender-asset-pipeline/.superpowers/sdd/task6-browser.png`。
+
+道路面序修复后已重新生成和同步 GLB；新的 `test_scene.glb` 仍为 `8248`
+字节，SHA-256 已更新为上文记录的
+`F017FD651C290BD91E6DCAB2D291E7460E523020431FB9ADC4ED9498F998EAA6`。
+按最终审查分工，本修复波次未再次运行 Browser，新 GLB 由根代理复验。
 
 本次启动的 Vite 服务已通过精确监听 PID `29472` 识别并终止，未广泛终止
 其他 Node 进程；4173 端口随后不再监听。
@@ -277,7 +282,8 @@ Git 提交 SHA 无法自包含于决定该 SHA 的同一报告文件；最终 SH
 
 ## 已知关注点
 
-1. Browser 插件未完成 DOM、控制台和截图验收；根代理已接手该独立验收。
+1. 根代理已完成道路面序修复前导出的独立浏览器验收；面序修复后的新 GLB
+   已重新生成并同步，按最终审查分工由根代理复验。
 2. 中断现场未保留原实现者的初始 RED 控制台输出；基线缺失生产模块的 Git
    证据与当前 GREEN 结果均已记录，但未通过删除正确实现来重演历史 RED。
 

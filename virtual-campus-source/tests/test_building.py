@@ -175,7 +175,6 @@ class BuildingGeneratorTest(unittest.TestCase):
 
         for mesh in (building.body, building.roof):
             self.assertTrue(all(math.isfinite(value) for vertex in mesh.vertices for value in vertex))
-            self.assertTrue(all(math.isfinite(value) for vertex in mesh.vertices for value in vertex))
             self.assertTrue(all(
                 0 <= index < len(mesh.vertices)
                 for face in mesh.faces for index in face

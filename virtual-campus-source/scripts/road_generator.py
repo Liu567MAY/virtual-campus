@@ -141,7 +141,7 @@ def _segment_mesh(segment: RoadSegment, start: Vec3, end: Vec3) -> MeshPrimitive
     return MeshPrimitive(
         name=f"geo_{segment.name}",
         vertices=vertices,
-        faces=((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)),
+        faces=((1, 2, 3, 0), (7, 6, 5, 4), (4, 5, 1, 0), (5, 6, 2, 1), (6, 7, 3, 2), (7, 4, 0, 3)),
         location=(0.0, 0.0, 0.0),
         color=parse_hex_color(segment.color),
     )

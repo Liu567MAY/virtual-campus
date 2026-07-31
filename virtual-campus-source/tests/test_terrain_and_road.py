@@ -136,6 +136,40 @@ class TerrainAndRoadTest(unittest.TestCase):
             (13.0, 0.5, 20.0), (7.0, 0.5, 20.0),
         ))
         self.assertEqual(len(first.faces), 6)
+        for primitive in primitives:
+            prism_center = tuple(
+                sum(vertex[axis] for vertex in primitive.vertices) / len(primitive.vertices)
+                for axis in range(3)
+            )
+            for face in primitive.faces:
+                face_center = tuple(
+                    sum(primitive.vertices[index][axis] for index in face) / len(face)
+                    for axis in range(3)
+                )
+                first_vertex, second_vertex, third_vertex = (
+                    primitive.vertices[index] for index in face[:3]
+                )
+                first_edge = tuple(
+                    second_vertex[axis] - first_vertex[axis] for axis in range(3)
+                )
+                second_edge = tuple(
+                    third_vertex[axis] - first_vertex[axis] for axis in range(3)
+                )
+                face_normal = (
+                    first_edge[1] * second_edge[2] - first_edge[2] * second_edge[1],
+                    first_edge[2] * second_edge[0] - first_edge[0] * second_edge[2],
+                    first_edge[0] * second_edge[1] - first_edge[1] * second_edge[0],
+                )
+                center_to_face = tuple(
+                    face_center[axis] - prism_center[axis] for axis in range(3)
+                )
+                self.assertGreater(
+                    sum(
+                        face_normal[axis] * center_to_face[axis]
+                        for axis in range(3)
+                    ),
+                    0.0,
+                )
         self.assertEqual(second.color, parse_hex_color("#112233"))
 
     def test_road_rejects_finite_inputs_that_overflow_derived_geometry(self):
