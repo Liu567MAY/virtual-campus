@@ -1,0 +1,19 @@
+{
+  "campus_boundary": {
+    "name": "xianlin_campus_boundary",
+    "points": []
+  },
+  "terrain": {
+    "name": "campus_base",
+    "position": null,
+    "size": null,
+    "color": null
+  },
+  "water": [],
+  "roads": {
+    "nodes": [],
+    "segments": []
+  },
+  "buildings": [],
+  "gates": []
+}
