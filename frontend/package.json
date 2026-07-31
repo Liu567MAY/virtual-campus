@@ -2,6 +2,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "assets:sync": "node scripts/sync-generated-model.mjs",
+    "test": "node --test tests/generatedAsset.test.ts",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview"
   },

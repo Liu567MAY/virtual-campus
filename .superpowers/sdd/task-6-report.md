@@ -1,0 +1,282 @@
+# Task 6 report: verify GLB loading in Three.js
+
+## 范围与中断现场
+
+Task 6 从 `f51b36b232bd99622303cb5545d3637eb1e22d3c` 开始。本次接手时，
+工作树中已有上一位实现者留下的未提交 Task 6 代码；审计后保留了符合 brief
+的实现，没有重置、删除或覆盖既有任务改动，也没有修改进度 ledger。
+
+本任务的跟踪文件为：
+
+- `.gitignore`
+- `frontend/package.json`
+- `frontend/public/models/.gitkeep`
+- `frontend/scripts/sync-generated-model.mjs`
+- `frontend/src/three/models/index.ts`
+- `frontend/src/three/models/loadCampusModel.ts`
+- `frontend/src/three/scene/createScene.ts`
+- `frontend/src/App.vue`
+- `frontend/tests/generatedAsset.test.ts`
+- `virtual-campus-source/README.md`
+- `.superpowers/sdd/task-6-report.md`
+
+没有修改路由或无关组件，没有增加或升级依赖。
+
+## TDD RED / GREEN 证据
+
+接手的是中断现场，原实现者的初始 RED 控制台输出没有保留。本次通过基线对象
+审计确认，基线提交中既不存在
+`frontend/tests/generatedAsset.test.ts`，也不存在
+`frontend/src/three/models/loadCampusModel.ts`：
+
+```text
+git cat-file -e f51b36b...:frontend/src/three/models/loadCampusModel.ts
+module_at_baseline_exit=128
+git cat-file -e f51b36b...:frontend/tests/generatedAsset.test.ts
+test_at_baseline_exit=128
+```
+
+当前测试以生产模块为直接导入目标，并使用实际忽略的 GLB 与
+`GLTFLoader.parse`。因此，在测试已创建而生产模块尚不存在的 RED 阶段，直接
+导入会以模块不存在失败；由于本次必须保留中断现场，未删除正确实现来人为重演
+该历史状态。
+
+当前 GREEN 命令与原始摘要：
+
+```powershell
+Push-Location frontend
+npm.cmd test
+Pop-Location
+```
+
+```text
+✔ 源 GLB 完整且可由实际 GLTFLoader 解析并通过校园模型验收
+✔ 同步后的浏览器 GLB 与源文件逐字节一致
+tests 2
+pass 2
+fail 0
+```
+
+测试覆盖源文件存在且非空、GLB magic/version/声明长度、实际
+`GLTFLoader` 解析、精确节点/网格名称集合、材质槽与唯一材质、Y-up、非倒置
+关系、世界包围盒尺寸，以及 public 模型逐字节同步。
+
+## Python 与 Blender 5.2 验证
+
+普通 Python 完整测试：
+
+```powershell
+Push-Location virtual-campus-source
+python -m unittest discover -s tests -v
+Pop-Location
+```
+
+原始摘要：
+
+```text
+Ran 46 tests in 0.067s
+OK
+```
+
+Blender 版本：
+
+```text
+Blender 5.2.0 LTS
+hash fbe6228777e7
+```
+
+重新生成场景：
+
+```powershell
+& 'F:\Blender\blender.exe' --background --python 'virtual-campus-source\scripts\create_test_scene.py'
+```
+
+原始摘要：
+
+```text
+Info: Saved as "test_scene.blend"
+BLENDER_TEST_SCENE_OK
+Blender quit
+```
+
+重新导出四个 GLB：
+
+```powershell
+& 'F:\Blender\blender.exe' --background 'virtual-campus-source\blend\test_scene.blend' --python 'virtual-campus-source\scripts\export_test_scene.py'
+```
+
+原始摘要：
+
+```text
+GLB_TEST_EXPORT_OK
+Blender quit
+```
+
+生成物：
+
+| 文件 | 字节数 |
+| --- | ---: |
+| `virtual-campus-source/blend/test_scene.blend` | 99488 |
+| `virtual-campus-source/exports/test_scene.glb` | 8248 |
+| `virtual-campus-source/exports/terrain.glb` | 4440 |
+| `virtual-campus-source/exports/teaching_building.glb` | 2748 |
+| `virtual-campus-source/exports/road.glb` | 1732 |
+
+## 前端同步、Three.js 验收与构建
+
+严格按 brief 顺序运行：
+
+```powershell
+Push-Location frontend
+npm.cmd run assets:sync
+npm.cmd test
+npm.cmd run build
+Pop-Location
+```
+
+`assets:sync` 原始摘要：
+
+```text
+MODEL_SYNC_OK
+源文件：E:\project\virtual-campus\.worktrees\codex-blender-asset-pipeline\virtual-campus-source\exports\test_scene.glb
+浏览器文件：E:\project\virtual-campus\.worktrees\codex-blender-asset-pipeline\frontend\public\models\test_scene.glb
+```
+
+Node 测试原始摘要：
+
+```text
+tests 2
+pass 2
+fail 0
+duration_ms 403.0744
+```
+
+生产构建原始摘要：
+
+```text
+vite v5.4.21 building for production...
+✓ 38 modules transformed.
+dist/index.html                     0.42 kB
+dist/assets/index-BLAVGjS-.css      0.51 kB
+dist/assets/UserPanel-Ds0mSTU_.js   0.24 kB
+dist/assets/index-BclqVoYZ.js     644.00 kB
+✓ built in 2.99s
+```
+
+构建成功；Vite 同时给出现有主包超过 500 kB 的非阻塞 chunk 大小提示。本任务
+未引入代码分割或其他架构改造。
+
+生产解析得到的模型指标：
+
+```json
+{
+  "nodeCount": 6,
+  "meshCount": 6,
+  "materialCount": 5,
+  "materialSlotCount": 6,
+  "meshNames": [
+    "geo_campus_base",
+    "geo_campus_base_grass",
+    "geo_campus_base_water",
+    "geo_teaching_building_body",
+    "geo_west_to_library",
+    "roof_teaching_building"
+  ],
+  "size": [120, 25.80000000447035, 100],
+  "center": [0, 12.699999999254942, 0],
+  "bounds": {
+    "min": [-60, -0.20000000298023224, -50],
+    "max": [60, 25.600000001490116, 50]
+  }
+}
+```
+
+`frontend/dist/models/test_scene.glb` 存在，容器检查为：
+
+```text
+source: bytes=8248, version=2, declared=8248
+dist: bytes=8248, version=2, declared=8248
+DIST_MODEL_INTEGRITY_OK byte_equal=true
+```
+
+源、public、dist 三份 GLB 的 SHA-256 均为：
+
+```text
+AFDD4EC58620C6723A2146473586AAAD505FF63F037BABA81F7B2C7C8D6690BD
+```
+
+## 浏览器状态
+
+开发服务器按指定命令启动成功：
+
+```powershell
+npm.cmd run dev -- --host 127.0.0.1 --port 4173
+```
+
+Vite 输出：
+
+```text
+VITE v5.4.21 ready in 445 ms
+Local: http://127.0.0.1:4173/
+```
+
+但本次 Browser 插件调用被控制器中断，根代理明确要求停止重试并由其完成独立
+浏览器验收。因此本报告没有可诚实记录的 DOM、控制台或截图证据。待根代理在
+`http://127.0.0.1:4173/` 验证：
+
+- `/models/test_scene.glb` 请求成功；
+- `#model-status[data-state="loaded"]`；
+- `data-mesh-count="6"`、`data-node-count="6"`；
+- `data-size` 约为 `120 × 25.8 × 100`；
+- canvas 尺寸非零，控制台无错误；
+- 截图可见地形、水面、道路和教学楼。
+
+本次启动的 Vite 服务已通过精确监听 PID `29472` 识别并终止，未广泛终止
+其他 Node 进程；4173 端口随后不再监听。
+
+## 自审与版本控制
+
+逐条自审结果：
+
+- 同步脚本检查非空、`glTF` magic、版本 2、声明长度，创建目标目录，逐字节
+  复制并复核；缺少源文件时给出先运行 Blender 生成/导出的中文错误。
+- `loadCampusModel.ts` 使用 Three.js `0.160.1` 已有依赖和
+  `GLTFLoader.js`，没有归一化或缩放模型；实现了 brief 的全部接口。
+- 验证语义覆盖 6 个后代节点、6 个网格、精确名称、所有材质、6 个材质槽、
+  5 个唯一材质、Y-up、有限非空包围盒、尺寸容差和地基/屋顶非倒置关系。
+- `createScene.ts` 保留原渲染器、背景、灯光、循环、resize 和清理所有权；
+  成功前保留占位世界，成功后替换、构图并回调，失败时保留占位世界；提前清理
+  时会处置迟到模型；清理会处置模型几何与材质。
+- `App.vue` 保持全屏 canvas，只增加紧凑中文状态元素和 brief 指定的
+  `data-*` 运行时证据。
+- README 为中文，记录 Python/Blender/GLB/Three.js 完整操作链、实际 Blender
+  路径、坐标尺度、参数化流程、忽略政策、故障排查和明确排除范围。
+- 未增加 NPC、玩家、碰撞、AI、动画、多人、压缩或复杂材质等范围外功能。
+
+`git diff --check` 没有输出。以下生成物均由 `git check-ignore -v` 确认忽略：
+
+```text
+virtual-campus-source/blend/test_scene.blend
+virtual-campus-source/exports/test_scene.glb
+virtual-campus-source/exports/terrain.glb
+virtual-campus-source/exports/teaching_building.glb
+virtual-campus-source/exports/road.glb
+frontend/public/models/test_scene.glb
+frontend/node_modules
+frontend/dist
+```
+
+提交信息按 brief 使用：
+
+```text
+test: verify GLB loading in Three.js
+```
+
+Git 提交 SHA 无法自包含于决定该 SHA 的同一报告文件；最终 SHA 在提交完成后
+由执行结果和任务返回值记录。
+
+## 已知关注点
+
+1. Browser 插件未完成 DOM、控制台和截图验收；根代理已接手该独立验收。
+2. 中断现场未保留原实现者的初始 RED 控制台输出；基线缺失生产模块的 Git
+   证据与当前 GREEN 结果均已记录，但未通过删除正确实现来重演历史 RED。

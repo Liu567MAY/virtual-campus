@@ -1,6 +1,21 @@
 import * as THREE from 'three'
 
-export function createScene(canvas: HTMLCanvasElement): () => void {
+import {
+  disposeCampusModel,
+  loadTestCampusModel,
+  TEST_CAMPUS_MODEL_URL,
+} from '../models'
+import type { CampusModelReport } from '../models'
+
+export interface SceneCallbacks {
+  onModelLoaded?: (report: CampusModelReport) => void
+  onModelError?: (error: Error) => void
+}
+
+export function createScene(
+  canvas: HTMLCanvasElement,
+  callbacks?: SceneCallbacks,
+): () => void {
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0x9ed7e8)
 
@@ -36,6 +51,59 @@ export function createScene(canvas: HTMLCanvasElement): () => void {
   scene.add(sunlight)
 
   let animationFrame = 0
+  let disposed = false
+  let placeholderVisible = true
+  let campusRoot: THREE.Group | undefined
+
+  const disposePlaceholder = () => {
+    if (!placeholderVisible) {
+      return
+    }
+    placeholderVisible = false
+    scene.remove(cube, ground)
+    cube.geometry.dispose()
+    ;(cube.material as THREE.Material).dispose()
+    ground.geometry.dispose()
+    ;(ground.material as THREE.Material).dispose()
+  }
+
+  const frameCampus = (report: CampusModelReport) => {
+    const largestDimension = Math.max(
+      report.size.x,
+      report.size.y,
+      report.size.z,
+    )
+    const distance =
+      (largestDimension / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))) *
+      1.25
+    const viewDirection = new THREE.Vector3(1, 0.75, 1).normalize()
+
+    camera.position.copy(report.center).addScaledVector(viewDirection, distance)
+    camera.far = Math.max(camera.far, distance * 4)
+    camera.lookAt(report.center)
+    camera.updateProjectionMatrix()
+  }
+
+  void loadTestCampusModel(TEST_CAMPUS_MODEL_URL)
+    .then(({ root, report }) => {
+      if (disposed) {
+        disposeCampusModel(root)
+        return
+      }
+      campusRoot = root
+      scene.add(root)
+      disposePlaceholder()
+      frameCampus(report)
+      callbacks?.onModelLoaded?.(report)
+    })
+    .catch((reason: unknown) => {
+      if (disposed) {
+        return
+      }
+      const error =
+        reason instanceof Error ? reason : new Error(String(reason))
+      callbacks?.onModelError?.(error)
+    })
 
   const render = () => {
     const width = canvas.clientWidth
@@ -51,7 +119,9 @@ export function createScene(canvas: HTMLCanvasElement): () => void {
       camera.updateProjectionMatrix()
     }
 
-    cube.rotation.y += 0.01
+    if (placeholderVisible) {
+      cube.rotation.y += 0.01
+    }
     renderer.render(scene, camera)
     animationFrame = requestAnimationFrame(render)
   }
@@ -59,11 +129,14 @@ export function createScene(canvas: HTMLCanvasElement): () => void {
   render()
 
   return () => {
+    disposed = true
     cancelAnimationFrame(animationFrame)
-    cube.geometry.dispose()
-    ;(cube.material as THREE.Material).dispose()
-    ground.geometry.dispose()
-    ;(ground.material as THREE.Material).dispose()
+    disposePlaceholder()
+    if (campusRoot) {
+      scene.remove(campusRoot)
+      disposeCampusModel(campusRoot)
+      campusRoot = undefined
+    }
     renderer.dispose()
   }
 }
