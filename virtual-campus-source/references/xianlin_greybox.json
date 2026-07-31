@@ -59,7 +59,7 @@
   ],
   "roads": {
     "nodes": [
-      {"name": "vehicle_south_gate_node", "position": [0, 0, 0]},
+      {"name": "vehicle_south_gate_node", "position": [0, 0, -5]},
       {"name": "vehicle_south_edge_node", "position": [-120, 0, -55]},
       {"name": "vehicle_lake_south_node", "position": [-90, 0, -155]},
       {"name": "vehicle_lake_southwest_node", "position": [-350, 0, -220]},
@@ -80,7 +80,7 @@
       {"name": "vehicle_lake_southeast_node", "position": [40, 0, -150]},
       {"name": "vehicle_lake_lower_east_node", "position": [115, 0, -225]},
       {"name": "vehicle_lake_arm_south_node", "position": [230, 0, -450]},
-      {"name": "vehicle_lake_arm_tip_node", "position": [360, 0, -480]},
+      {"name": "vehicle_lake_arm_tip_node", "position": [350, 0, -480]},
       {"name": "vehicle_lake_arm_northeast_node", "position": [360, 0, -560]},
       {"name": "vehicle_lake_arm_north_node", "position": [240, 0, -560]},
       {"name": "vehicle_southeast_node", "position": [100, 0, -100]},
@@ -95,7 +95,7 @@
       {"name": "pedestrian_lake_lower_east_hub", "position": [115, 0, -225]},
       {"name": "pedestrian_lake_southeast_hub", "position": [40, 0, -150]},
       {"name": "pedestrian_lake_arm_south_hub", "position": [230, 0, -450]},
-      {"name": "pedestrian_lake_arm_tip_hub", "position": [360, 0, -480]},
+      {"name": "pedestrian_lake_arm_tip_hub", "position": [350, 0, -480]},
       {"name": "pedestrian_lake_arm_northeast_hub", "position": [360, 0, -560]},
       {"name": "pedestrian_lake_arm_north_hub", "position": [240, 0, -560]},
       {"name": "pedestrian_west_gate_node", "position": [-575, 0, -438]},
