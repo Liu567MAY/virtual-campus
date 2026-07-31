@@ -156,7 +156,7 @@ export async function parseTestCampusGlb(
     },
   )
   const root = gltf.scene
-  return { root, report: validateTestCampusModel(root) }
+  return createCampusModelResult(root)
 }
 
 export async function loadTestCampusModel(
@@ -164,7 +164,16 @@ export async function loadTestCampusModel(
 ): Promise<CampusModelResult> {
   const gltf = await new GLTFLoader().loadAsync(url)
   const root = gltf.scene
-  return { root, report: validateTestCampusModel(root) }
+  return createCampusModelResult(root)
+}
+
+function createCampusModelResult(root: THREE.Group): CampusModelResult {
+  try {
+    return { root, report: validateTestCampusModel(root) }
+  } catch (error) {
+    disposeCampusModel(root)
+    throw error
+  }
 }
 
 export function disposeCampusModel(root: THREE.Object3D): void {

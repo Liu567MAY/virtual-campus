@@ -84,8 +84,8 @@ export function createScene(
     camera.updateProjectionMatrix()
   }
 
-  void loadTestCampusModel(TEST_CAMPUS_MODEL_URL)
-    .then(({ root, report }) => {
+  void loadTestCampusModel(TEST_CAMPUS_MODEL_URL).then(
+    ({ root, report }) => {
       if (disposed) {
         disposeCampusModel(root)
         return
@@ -95,15 +95,16 @@ export function createScene(
       disposePlaceholder()
       frameCampus(report)
       callbacks?.onModelLoaded?.(report)
-    })
-    .catch((reason: unknown) => {
+    },
+    (reason: unknown) => {
       if (disposed) {
         return
       }
       const error =
         reason instanceof Error ? reason : new Error(String(reason))
       callbacks?.onModelError?.(error)
-    })
+    },
+  )
 
   const render = () => {
     const width = canvas.clientWidth

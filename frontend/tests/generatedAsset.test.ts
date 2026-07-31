@@ -6,9 +6,11 @@ import test from 'node:test'
 import * as THREE from 'three'
 
 import {
+  loadTestCampusModel,
   parseTestCampusGlb,
   validateTestCampusModel,
 } from '../src/three/models/loadCampusModel.ts'
+import type { CampusModelResult } from '../src/three/models/loadCampusModel.ts'
 
 const sourcePath = resolve('../virtual-campus-source/exports/test_scene.glb')
 const browserPath = resolve('public/models/test_scene.glb')
@@ -40,6 +42,74 @@ function assertApprox(actual: number, expected: number): void {
     Math.abs(actual - expected) <= 0.05,
     `期望 ${expected}±0.05，实际为 ${actual}`,
   )
+}
+
+function invalidateCampusMeshNames(source: Buffer): Buffer {
+  const invalid = Buffer.from(source)
+  const expected = Buffer.from('geo_campus_base')
+  const replacement = Buffer.from('bad_campus_mesh')
+  let offset = 0
+  let replacementCount = 0
+
+  assert.equal(replacement.length, expected.length)
+  while ((offset = invalid.indexOf(expected, offset)) !== -1) {
+    replacement.copy(invalid, offset)
+    offset += replacement.length
+    replacementCount += 1
+  }
+  assert.ok(replacementCount > 0)
+  return invalid
+}
+
+function installNodeProgressEvent(): void {
+  if (typeof globalThis.ProgressEvent !== 'undefined') {
+    return
+  }
+
+  class NodeProgressEvent extends Event {
+    readonly lengthComputable: boolean
+    readonly loaded: number
+    readonly total: number
+
+    constructor(type: string, init: ProgressEventInit = {}) {
+      super(type)
+      this.lengthComputable = init.lengthComputable ?? false
+      this.loaded = init.loaded ?? 0
+      this.total = init.total ?? 0
+    }
+  }
+
+  Object.defineProperty(globalThis, 'ProgressEvent', {
+    configurable: true,
+    value: NodeProgressEvent,
+  })
+}
+
+async function assertResourcesDisposedAfterValidationFailure(
+  loadInvalidModel: () => Promise<CampusModelResult>,
+): Promise<void> {
+  const originalGeometryDispose = THREE.BufferGeometry.prototype.dispose
+  const originalMaterialDispose = THREE.Material.prototype.dispose
+  let geometryDisposeCount = 0
+  let materialDisposeCount = 0
+
+  THREE.BufferGeometry.prototype.dispose = function disposeGeometry() {
+    geometryDisposeCount += 1
+    originalGeometryDispose.call(this)
+  }
+  THREE.Material.prototype.dispose = function disposeMaterial() {
+    materialDisposeCount += 1
+    originalMaterialDispose.call(this)
+  }
+
+  try {
+    await assert.rejects(loadInvalidModel, /网格名称不符合预期/)
+    assert.equal(geometryDisposeCount, 6)
+    assert.equal(materialDisposeCount, 5)
+  } finally {
+    THREE.BufferGeometry.prototype.dispose = originalGeometryDispose
+    THREE.Material.prototype.dispose = originalMaterialDispose
+  }
 }
 
 test('源 GLB 完整且可由实际 GLTFLoader 解析并通过校园模型验收', async () => {
@@ -79,6 +149,24 @@ test('源 GLB 完整且可由实际 GLTFLoader 解析并通过校园模型验收
   const roofBounds = new THREE.Box3().setFromObject(roof)
   assert.ok(Math.abs(baseBounds.max.y) <= 0.05)
   assert.ok(roofBounds.min.y > baseBounds.max.y)
+})
+
+test('parse 语义校验失败时释放已创建的几何体和材质', async () => {
+  const invalid = invalidateCampusMeshNames(await readFile(sourcePath))
+
+  await assertResourcesDisposedAfterValidationFailure(() =>
+    parseTestCampusGlb(asArrayBuffer(invalid)),
+  )
+})
+
+test('load 语义校验失败时释放已创建的几何体和材质', async () => {
+  const invalid = invalidateCampusMeshNames(await readFile(sourcePath))
+  const dataUrl = `data:model/gltf-binary;base64,${invalid.toString('base64')}`
+  installNodeProgressEvent()
+
+  await assertResourcesDisposedAfterValidationFailure(() =>
+    loadTestCampusModel(dataUrl),
+  )
 })
 
 test('同步后的浏览器 GLB 与源文件逐字节一致', async () => {

@@ -280,3 +280,112 @@ Git 提交 SHA 无法自包含于决定该 SHA 的同一报告文件；最终 SH
 1. Browser 插件未完成 DOM、控制台和截图验收；根代理已接手该独立验收。
 2. 中断现场未保留原实现者的初始 RED 控制台输出；基线缺失生产模块的 Git
    证据与当前 GREEN 结果均已记录，但未通过删除正确实现来重演历史 RED。
+
+## 独立审查修复：语义校验失败时释放资源
+
+独立审查发现，`GLTFLoader` 已成功创建 root 后，如果
+`validateTestCampusModel(root)` 抛出语义校验错误，原来的
+`parseTestCampusGlb()` 和 `loadTestCampusModel()` 会直接拒绝，已创建的几何体
+和材质没有被释放。
+
+### TDD RED
+
+先修改 `frontend/tests/generatedAsset.test.ts`，使用真实
+`test_scene.glb`，只把 GLB JSON 中的 `geo_campus_base` 等长替换为
+`bad_campus_mesh`。该文件仍能被实际 `GLTFLoader` 完整解析并创建 6 个几何体
+和 5 个唯一材质，但会在精确网格名称语义校验处失败。测试临时记录真实
+`BufferGeometry.dispose()` 与 `Material.dispose()` 调用，并在 `finally` 中恢复
+原型方法。
+
+首次 RED 运行中，`parse` 路径按预期以 `0 !== 6` 失败；`loadAsync` 路径先暴露
+Node 环境没有浏览器 `ProgressEvent`。只在测试中加入最小
+`ProgressEvent` 适配后，重新运行：
+
+```powershell
+Push-Location frontend
+npm.cmd test
+Pop-Location
+```
+
+得到目标 RED：
+
+```text
+✔ 源 GLB 完整且可由实际 GLTFLoader 解析并通过校园模型验收
+✖ parse 语义校验失败时释放已创建的几何体和材质
+✖ load 语义校验失败时释放已创建的几何体和材质
+✔ 同步后的浏览器 GLB 与源文件逐字节一致
+tests 4
+pass 2
+fail 2
+
+parse: AssertionError: 0 !== 6
+load:  AssertionError: 0 !== 6
+```
+
+两条失败均发生在语义校验错误已经被正确重新抛出之后，唯一失败原因是几何体
+释放次数为 0，证明测试命中了 reviewer 指出的资源泄漏。
+
+### 最小修复与 GREEN
+
+`loadCampusModel.ts` 增加内部 `createCampusModelResult(root)`：它构造并验证
+报告；若验证抛错，则先调用已有 `disposeCampusModel(root)`，再原样重新抛出。
+`parseTestCampusGlb()` 与 `loadTestCampusModel()` 共用该路径，没有增加新的
+公共 API。
+
+GREEN 命令仍为：
+
+```powershell
+Push-Location frontend
+npm.cmd test
+Pop-Location
+```
+
+原始摘要：
+
+```text
+✔ 源 GLB 完整且可由实际 GLTFLoader 解析并通过校园模型验收
+✔ parse 语义校验失败时释放已创建的几何体和材质
+✔ load 语义校验失败时释放已创建的几何体和材质
+✔ 同步后的浏览器 GLB 与源文件逐字节一致
+tests 4
+pass 4
+fail 0
+duration_ms 191.9999
+```
+
+两个新增聚焦测试分别证明 `parse` 与 `loadAsync` 在语义校验失败时释放 6 个
+几何体和 5 个唯一材质，并继续向调用方抛出原语义错误。
+
+### Promise 分支与生命周期自审
+
+`createScene.ts` 原来使用 `.then(...).catch(...)`，所以
+`frameCampus()` 或 `onModelLoaded()` 的异常也会落入加载失败分支并调用
+`onModelError()`。现改为 `.then(success, rejection)`：只有
+`loadTestCampusModel()` 的拒绝会调用 `onModelError()`；成功分支中的编程错误
+不再被错误标记为模型加载失败。
+
+新增的真实 GLB 聚焦测试覆盖 reviewer 要求的资源生命周期失败路径。为测试
+`createScene()` 的 renderer、RAF、canvas resize 与 WebGL 清理，需要构造完整
+DOM/WebGL renderer 模拟，复杂度明显超过本次 Promise 分支修复，因此没有引入
+该类模拟框架或测试专用生产接口。
+
+### 修复后构建与自审
+
+```powershell
+Push-Location frontend
+npm.cmd run build
+Pop-Location
+```
+
+原始摘要：
+
+```text
+vite v5.4.21 building for production...
+✓ 38 modules transformed.
+dist/assets/index-Bu_Jk2IQ.js  644.05 kB
+✓ built in 2.06s
+```
+
+`vue-tsc --noEmit` 与 Vite 构建成功；仍只有既有的 500 kB chunk 非阻塞提示。
+同步脚本未修改，因此本修复没有重复运行 `assets:sync`。按要求没有修改进度
+ledger，也没有再次运行 Browser。
