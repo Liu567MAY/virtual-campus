@@ -382,6 +382,7 @@ def validate_greybox_config(config: dict) -> None:
     terrain = config["terrain"]
     _fields(terrain, {"name", "position", "size", "color"}, "terrain")
     _name(terrain["name"], "terrain.name")
+    _require(terrain["name"] == "campus_base", "terrain.name must be campus_base")
     _vector(terrain["position"], "terrain.position", y_zero=True)
     _vector(terrain["size"], "terrain.size", positive=True)
     _color(terrain["color"], "terrain.color")
@@ -423,14 +424,26 @@ def validate_greybox_config(config: dict) -> None:
         _name(node["name"], f"roads.nodes[{index}].name")
         _vector(node["position"], f"roads.nodes[{index}].position", y_zero=True)
         nodes[node["name"]] = _xz(node["position"])
+    connections_by_road_type = {"vehicle_road": set(), "pedestrian_path": set()}
     for index, segment in enumerate(roads["segments"]):
         _fields(segment, {"name", "from", "to", "width", "road_type"}, f"roads.segments[{index}]")
         _name(segment["name"], f"roads.segments[{index}].name")
+        _name(segment["from"], f"roads.segments[{index}].from")
+        _name(segment["to"], f"roads.segments[{index}].to")
         _require(segment["from"] in nodes and segment["to"] in nodes, f"roads.segments[{index}] has unknown endpoint")
         _require(_number(segment["width"]) and segment["width"] > 0, f"roads.segments[{index}] width must be positive")
-        _require(segment["road_type"] in {"vehicle_road", "pedestrian_path"}, f"roads.segments[{index}] road_type is invalid")
+        _require(
+            isinstance(segment["road_type"], str) and segment["road_type"] in connections_by_road_type,
+            f"roads.segments[{index}] road_type is invalid",
+        )
         expected_width = 6 if segment["road_type"] == "vehicle_road" else 3
         _require(segment["width"] == expected_width, f"roads.segments[{index}] width must be {expected_width}")
+        connection = frozenset((segment["from"], segment["to"]))
+        _require(
+            connection not in connections_by_road_type[segment["road_type"]],
+            f"roads.segments[{index}] has duplicate undirected road connection",
+        )
+        connections_by_road_type[segment["road_type"]].add(connection)
 
     buildings = config["buildings"]
     _require(isinstance(buildings, list) and buildings, "buildings must not be empty")
@@ -530,7 +543,7 @@ def main():
     path = _default_config_path()
     try:
         validate_greybox_config(load_greybox_config(path))
-    except (OSError, json.JSONDecodeError, ValueError) as error:
+    except (OSError, json.JSONDecodeError, TypeError, OverflowError, ValueError) as error:
         print(f"{path.name}: invalid: {error}", file=sys.stderr)
         return 1
     print(f"{path.name}: valid")

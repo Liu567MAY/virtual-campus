@@ -1,8 +1,11 @@
 import importlib
+import io
 from pathlib import Path
 import subprocess
 import sys
 import unittest
+from contextlib import redirect_stderr
+from unittest import mock
 
 
 SOURCE_DIR = Path(__file__).resolve().parents[1]
@@ -20,6 +23,15 @@ class XianlinGreyboxConfigTest(unittest.TestCase):
 
     def config(self):
         return self.validator().load_greybox_config(CONFIG_PATH)
+
+    def assert_value_error(self, operation):
+        try:
+            operation()
+        except ValueError:
+            return
+        except Exception as error:
+            self.fail(f"expected ValueError, got {type(error).__name__}: {error}")
+        self.fail("expected ValueError")
 
     def test_loads_and_validates_current_config(self):
         validator = self.validator()
@@ -40,6 +52,64 @@ class XianlinGreyboxConfigTest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), "xianlin_greybox.json: valid")
+
+    def test_rejects_duplicate_undirected_road_connections(self):
+        for reverse in (False, True):
+            with self.subTest(reverse=reverse):
+                config = self.config()
+                duplicate = dict(config["roads"]["segments"][0])
+                duplicate["name"] = f"duplicate_vehicle_{'reverse' if reverse else 'forward'}"
+                if reverse:
+                    duplicate["from"], duplicate["to"] = duplicate["to"], duplicate["from"]
+                config["roads"]["segments"].append(duplicate)
+
+                with self.assertRaisesRegex(ValueError, "duplicate undirected road connection"):
+                    self.validator().validate_greybox_config(config)
+
+    def test_allows_same_endpoints_for_different_road_types(self):
+        config = self.config()
+        config["roads"]["segments"].extend(
+            (
+                {
+                    "name": "cross_type_duplicate",
+                    "from": "pedestrian_south_gate_node",
+                    "to": "pedestrian_south_hub",
+                    "width": 6,
+                    "road_type": "vehicle_road",
+                },
+                {
+                    "name": "cross_type_bridge",
+                    "from": "pedestrian_south_gate_node",
+                    "to": "vehicle_south_gate_node",
+                    "width": 6,
+                    "road_type": "vehicle_road",
+                },
+            )
+        )
+
+        self.assertIsNone(self.validator().validate_greybox_config(config))
+
+    def test_rejects_terrain_name_other_than_campus_base(self):
+        config = self.config()
+        config["terrain"]["name"] = "other_base"
+
+        with self.assertRaisesRegex(ValueError, "terrain.name must be campus_base"):
+            self.validator().validate_greybox_config(config)
+
+    def test_road_segment_malformed_values_return_value_error_and_clean_cli_result(self):
+        for field, value in (("from", []), ("road_type", []), ("width", 1e308)):
+            with self.subTest(field=field):
+                config = self.config()
+                config["roads"]["segments"][0][field] = value
+                validator = self.validator()
+
+                self.assert_value_error(lambda: validator.validate_greybox_config(config))
+
+                stderr = io.StringIO()
+                with mock.patch.object(validator, "load_greybox_config", return_value=config), redirect_stderr(stderr):
+                    self.assertEqual(validator.main(), 1)
+                self.assertIn("xianlin_greybox.json: invalid:", stderr.getvalue())
+                self.assertNotIn("Traceback", stderr.getvalue())
 
     def test_rejects_missing_root_section(self):
         config = self.config()
