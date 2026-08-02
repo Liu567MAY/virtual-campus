@@ -513,6 +513,8 @@ def validate_greybox_config(config: dict) -> None:
         f"geo_{terrain['name']}_grass",
         f"geo_{terrain['name']}_water",
         *(f"geo_{segment['name']}" for segment in roads["segments"]),
+        *(f"geo_{building['name']}_body" for building in buildings),
+        *(f"roof_{building['name']}" for building in buildings),
     ]
     _require(
         len(derived_object_names) == len(set(derived_object_names)),

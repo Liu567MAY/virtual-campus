@@ -31,11 +31,13 @@ class _Object:
         self.name = name
         self.type = object_type
         self._selected = selected
+        self.selection_changes = []
 
     def select_get(self):
         return self._selected
 
     def select_set(self, selected):
+        self.selection_changes.append(selected)
         self._selected = selected
 
 
@@ -165,6 +167,7 @@ class ExportPipelineTest(unittest.TestCase):
         original_active = self.bpy.context.view_layer.objects.active
         result = export_asset(output, ["roof_teaching_building"], bpy_module=self.bpy)
         self.assertEqual(result, output.resolve())
+        self.assertEqual(self.bpy.exporter.selected_at_export, [{"roof_teaching_building"}])
         self.assertTrue(self.mesh_one.select_get())
         self.assertFalse(self.mesh_two.select_get())
         self.assertIs(self.bpy.context.view_layer.objects.active, original_active)
@@ -182,6 +185,26 @@ class ExportPipelineTest(unittest.TestCase):
         self.assertTrue(self.mesh_one.select_get())
         self.assertFalse(self.mesh_two.select_get())
         self.assertIs(bpy.context.view_layer.objects.active, self.mesh_one)
+
+    def test_asset_export_rejects_target_excluded_from_active_view_layer_before_selection_changes(self):
+        current_mesh = _Object("geo_current", selected=True)
+        excluded_mesh = _Object("geo_excluded")
+        helper = _Object("helper_empty", "EMPTY", selected=True)
+        bpy = _Bpy(
+            [current_mesh, excluded_mesh, helper],
+            scene_objects=[current_mesh, excluded_mesh, helper],
+            view_layer_objects=[current_mesh, helper],
+        )
+
+        with self.assertRaisesRegex(ValueError, "active view layer"):
+            export_asset(Path(self.tempdir.name) / "excluded-asset.glb", ["geo_excluded"], bpy_module=bpy)
+
+        self.assertEqual(bpy.exporter.calls, [])
+        self.assertTrue(current_mesh.select_get())
+        self.assertFalse(excluded_mesh.select_get())
+        self.assertTrue(helper.select_get())
+        self.assertEqual(excluded_mesh.selection_changes, [])
+        self.assertIs(bpy.context.view_layer.objects.active, current_mesh)
 
     def test_rejects_invalid_paths_runtime_and_scene_configuration(self):
         with self.assertRaisesRegex(RuntimeError, "Blender"):

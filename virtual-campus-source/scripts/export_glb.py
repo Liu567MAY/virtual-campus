@@ -142,8 +142,10 @@ def export_asset(
     path = _output_path(output_path)
     _ensure_metric_units(bpy)
     meshes = _asset_meshes(bpy, object_names)
-    objects = _scene_objects(bpy)
     view_objects = bpy.context.view_layer.objects
+    objects = tuple(view_objects)
+    if any(mesh not in objects for mesh in meshes):
+        raise ValueError("asset meshes must be in the active view layer before GLB export")
     selected = {obj: obj.select_get() for obj in objects}
     active = view_objects.active
     try:
