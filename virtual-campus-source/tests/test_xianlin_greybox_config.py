@@ -96,6 +96,30 @@ class XianlinGreyboxConfigTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "road.*water"):
             self.validator().validate_greybox_config(config)
 
+    def test_rejects_water_contained_by_building_footprint(self):
+        config = self.config()
+        config["water"][0]["points"] = [
+            [190, 0, -190],
+            [210, 0, -190],
+            [210, 0, -180],
+            [190, 0, -180],
+        ]
+
+        with self.assertRaisesRegex(ValueError, "library.*water"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_water_touching_building_footprint(self):
+        config = self.config()
+        config["water"][0]["points"] = [
+            [174.384, 0, -190],
+            [194, 0, -190],
+            [194, 0, -180],
+            [174.384, 0, -180],
+        ]
+
+        with self.assertRaisesRegex(ValueError, "library.*water"):
+            self.validator().validate_greybox_config(config)
+
     def test_rejects_overlapping_buildings(self):
         config = self.config()
         teaching_building_05 = next(
@@ -117,6 +141,23 @@ class XianlinGreyboxConfigTest(unittest.TestCase):
         library["floors"] = 4
 
         with self.assertRaisesRegex(ValueError, "library"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_deleted_required_building(self):
+        config = self.config()
+        config["buildings"] = [
+            building for building in config["buildings"] if building["name"] != "library"
+        ]
+
+        with self.assertRaisesRegex(ValueError, "required building names"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_unknown_building_name_with_legal_library_values(self):
+        config = self.config()
+        library = next(building for building in config["buildings"] if building["name"] == "library")
+        library["name"] = "unrecognized_building"
+
+        with self.assertRaisesRegex(ValueError, "unrecognized building name"):
             self.validator().validate_greybox_config(config)
 
     def test_accepts_one_floor_teacher_canteen_marker(self):

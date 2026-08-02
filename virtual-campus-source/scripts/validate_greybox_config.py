@@ -15,6 +15,106 @@ ROOT_SECTIONS = {
 }
 SNAKE_CASE = re.compile(r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$")
 EPSILON = 1e-9
+REQUIRED_BUILDING_NAMES = frozenset(
+    {
+        "library",
+        "jingye_building",
+        "lequn_building",
+        "teaching_building_01",
+        "teaching_building_02",
+        "teaching_building_03",
+        "teaching_building_04",
+        "teaching_building_05",
+        "teaching_building_06",
+        "dormitory_zone_01",
+        "dormitory_zone_02",
+        "dormitory_zone_03",
+        "dormitory_zone_04",
+        "dormitory_zone_05",
+        "north_canteen",
+        "central_canteen",
+        "teacher_canteen_marker",
+        "old_sports_field",
+        "new_sports_field",
+    }
+)
+BUILDING_SEMANTIC_FAMILIES = (
+    {
+        "names": frozenset({"library"}),
+        "type": "library",
+        "archetype": "jingye_building",
+        "floors": frozenset({5}),
+        "height": 20,
+    },
+    {
+        "names": frozenset(
+            {
+                "jingye_building",
+                "teaching_building_01",
+                "teaching_building_02",
+                "teaching_building_03",
+                "teaching_building_04",
+                "teaching_building_05",
+                "teaching_building_06",
+            }
+        ),
+        "type": "teaching_building",
+        "archetype": "jingye_building",
+        "floors": frozenset({5}),
+        "height": 20,
+    },
+    {
+        "names": frozenset({"lequn_building"}),
+        "type": "teaching_building",
+        "archetype": "lequn_building",
+        "floors": frozenset({5}),
+        "height": 20,
+    },
+    {
+        "names": frozenset(
+            {
+                "dormitory_zone_01",
+                "dormitory_zone_02",
+                "dormitory_zone_03",
+                "dormitory_zone_04",
+                "dormitory_zone_05",
+            }
+        ),
+        "type": "dormitory",
+        "archetype": "dormitory_block",
+        "floors": frozenset({6}),
+        "height": 19.8,
+    },
+    {
+        "names": frozenset({"north_canteen"}),
+        "type": "canteen",
+        "archetype": "canteen_block",
+        "floors": frozenset({3}),
+        "height": 12,
+    },
+    {
+        "names": frozenset({"central_canteen"}),
+        "type": "canteen",
+        "archetype": "canteen_block",
+        "floors": frozenset({2}),
+        "height": 8,
+    },
+    {
+        "names": frozenset({"old_sports_field", "new_sports_field"}),
+        "type": "sports_field",
+        "archetype": "sports_field",
+        "floors": frozenset({0}),
+        "height": None,
+        "importance": "p1",
+    },
+    {
+        "names": frozenset({"teacher_canteen_marker"}),
+        "type": "generic_building",
+        "archetype": "teacher_canteen_marker",
+        "floors": frozenset({0, 1}),
+        "height": None,
+    },
+)
 
 
 def load_greybox_config(path: Path) -> dict:
@@ -214,45 +314,21 @@ def _validate_network(segments, road_type):
 
 def _validate_building_semantics(building):
     name = building["name"]
-    building_type = building["type"]
-    archetype = building["archetype"]
     floors = building["floors"]
     height = building["size"][1]
     _require(isinstance(floors, int) and not isinstance(floors, bool) and floors >= 0, f"{name} floors must be a non-negative integer")
-    allowed_types = {
-        "library",
-        "teaching_building",
-        "dormitory",
-        "canteen",
-        "sports_field",
-        "generic_building",
-    }
-    allowed_archetypes = {
-        "jingye_building",
-        "lequn_building",
-        "dormitory_block",
-        "canteen_block",
-        "sports_field",
-        "teacher_canteen_marker",
-    }
-    _require(building_type in allowed_types, f"{name} has invalid functional type")
-    _require(archetype in allowed_archetypes, f"{name} has invalid archetype")
-    if name == "library":
-        _require(building_type == "library" and archetype == "jingye_building" and floors == 5 and height == 20, "library semantics are invalid")
-    elif name == "lequn_building":
-        _require(building_type == "teaching_building" and archetype == "lequn_building" and floors == 5 and height == 20, "lequn_building semantics are invalid")
-    elif name == "jingye_building" or name.startswith("teaching_building_"):
-        _require(building_type == "teaching_building" and archetype == "jingye_building" and floors == 5 and height == 20, f"{name} teaching semantics are invalid")
-    elif name.startswith("dormitory_zone_"):
-        _require(building_type == "dormitory" and archetype == "dormitory_block" and floors == 6 and math.isclose(height, 19.8), f"{name} dormitory semantics are invalid")
-    elif name == "north_canteen":
-        _require(building_type == "canteen" and archetype == "canteen_block" and floors == 3 and height == 12, "north_canteen semantics are invalid")
-    elif name == "central_canteen":
-        _require(building_type == "canteen" and archetype == "canteen_block" and floors == 2 and height == 8, "central_canteen semantics are invalid")
-    elif name in {"old_sports_field", "new_sports_field"}:
-        _require(building_type == "sports_field" and archetype == "sports_field" and floors == 0 and building["importance"] == "p1", f"{name} sports-field semantics are invalid")
-    elif name == "teacher_canteen_marker":
-        _require(building_type == "generic_building" and archetype == "teacher_canteen_marker" and floors in {0, 1}, "teacher_canteen_marker semantics are invalid")
+    family = next(
+        (family for family in BUILDING_SEMANTIC_FAMILIES if name in family["names"]),
+        None,
+    )
+    _require(family is not None, f"unrecognized building name: {name}")
+    _require(building["type"] == family["type"], f"{name} functional type is invalid")
+    _require(building["archetype"] == family["archetype"], f"{name} archetype is invalid")
+    _require(floors in family["floors"], f"{name} floors are invalid")
+    if family["height"] is not None:
+        _require(math.isclose(height, family["height"]), f"{name} height is invalid")
+    if "importance" in family:
+        _require(building["importance"] == family["importance"], f"{name} importance is invalid")
 
 
 def validate_greybox_config(config: dict) -> None:
@@ -322,6 +398,7 @@ def validate_greybox_config(config: dict) -> None:
     buildings = config["buildings"]
     _require(isinstance(buildings, list) and buildings, "buildings must not be empty")
     building_polygons = []
+    building_names = []
     for index, building in enumerate(buildings):
         _fields(
             building,
@@ -337,10 +414,18 @@ def validate_greybox_config(config: dict) -> None:
         _validate_building_semantics(building)
         footprint = _rotated_rectangle(building["position"], building["size"], building["rotation"])
         _require(_polygon_strictly_inside(footprint, boundary), f"{building['name']} footprint must lie inside campus")
+        building_names.append(building["name"])
         building_polygons.append((building["name"], footprint))
+    _require(set(building_names) == REQUIRED_BUILDING_NAMES, "required building names are invalid")
     for first_index, (first_name, first) in enumerate(building_polygons):
         for second_name, second in building_polygons[first_index + 1 :]:
             _require(_polygons_disjoint(first, second), f"building footprints overlap or touch: {first_name}, {second_name}")
+    for building_name, building_polygon in building_polygons:
+        for water_index, water_polygon in enumerate(water_polygons):
+            _require(
+                _polygons_disjoint(building_polygon, water_polygon),
+                f"{building_name} footprint must not touch water[{water_index}]",
+            )
 
     gates = config["gates"]
     _require(isinstance(gates, list) and gates, "gates must not be empty")

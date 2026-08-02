@@ -112,7 +112,7 @@ virtual-campus-source/references/xianlin_greybox.json
 | `type` | string | 功能类别：`library`、`teaching_building`、`dormitory`、`canteen`、`sports_field` 或 `generic_building` |
 | `archetype` | string | 可复用灰盒形体：`jingye_building`、`lequn_building`、`dormitory_block`、`canteen_block`、`sports_field` 或 `teacher_canteen_marker` |
 | `floors` | non-negative integer | 已确认层数；体育场可为 `0`，贴地教师食堂标记可为 `0` 或 `1` |
-| `position` | `[x, y, z]` | 建筑底部中心点，`y` 通常为 `0` |
+| `position` | `[x, y, z]` | 建筑底部中心点，`y` 必须为 `0` |
 | `size` | `[width, height, length]` | 建筑的 `X/Y/Z` 米制尺寸 |
 | `rotation` | number | 绕 `Y` 轴的朝向角度，单位为度 |
 | `importance` | string | `p0`、`p1` 或 `p2` |
