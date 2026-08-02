@@ -1,11 +1,11 @@
 import importlib
-import io
+import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
-from contextlib import redirect_stderr
-from unittest import mock
 
 
 SOURCE_DIR = Path(__file__).resolve().parents[1]
@@ -66,7 +66,7 @@ class XianlinGreyboxConfigTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "duplicate undirected road connection"):
                     self.validator().validate_greybox_config(config)
 
-    def test_allows_same_endpoints_for_different_road_types(self):
+    def test_rejects_same_endpoints_for_different_road_types(self):
         config = self.config()
         config["roads"]["segments"].extend(
             (
@@ -87,7 +87,8 @@ class XianlinGreyboxConfigTest(unittest.TestCase):
             )
         )
 
-        self.assertIsNone(self.validator().validate_greybox_config(config))
+        with self.assertRaisesRegex(ValueError, "duplicate undirected road connection"):
+            self.validator().validate_greybox_config(config)
 
     def test_rejects_terrain_name_other_than_campus_base(self):
         config = self.config()
@@ -101,15 +102,32 @@ class XianlinGreyboxConfigTest(unittest.TestCase):
             with self.subTest(field=field):
                 config = self.config()
                 config["roads"]["segments"][0][field] = value
-                validator = self.validator()
 
-                self.assert_value_error(lambda: validator.validate_greybox_config(config))
+                self.assert_value_error(lambda: self.validator().validate_greybox_config(config))
 
-                stderr = io.StringIO()
-                with mock.patch.object(validator, "load_greybox_config", return_value=config), redirect_stderr(stderr):
-                    self.assertEqual(validator.main(), 1)
-                self.assertIn("xianlin_greybox.json: invalid:", stderr.getvalue())
-                self.assertNotIn("Traceback", stderr.getvalue())
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary_root = Path(temporary_directory)
+            temporary_scripts = temporary_root / "scripts"
+            temporary_references = temporary_root / "references"
+            temporary_scripts.mkdir()
+            temporary_references.mkdir()
+            shutil.copyfile(SCRIPTS_DIR / "validate_greybox_config.py", temporary_scripts / "validate_greybox_config.py")
+
+            config = self.config()
+            config["roads"]["segments"][0]["road_type"] = []
+            (temporary_references / "xianlin_greybox.json").write_text(json.dumps(config), encoding="utf-8")
+
+            result = subprocess.run(
+                [sys.executable, str(temporary_scripts / "validate_greybox_config.py")],
+                cwd=temporary_root,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("xianlin_greybox.json: invalid:", result.stderr)
+        self.assertNotIn("Traceback", result.stdout + result.stderr)
 
     def test_rejects_missing_root_section(self):
         config = self.config()
