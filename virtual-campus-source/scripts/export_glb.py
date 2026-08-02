@@ -91,8 +91,24 @@ def export_scene(
     bpy = bpy_module if bpy_module is not None else _load_bpy()
     path = _output_path(output_path)
     _ensure_metric_units(bpy)
-    _scene_meshes(bpy)
-    return _export(bpy, path, use_selection=False)
+    meshes = _scene_meshes(bpy)
+    view_objects = bpy.context.view_layer.objects
+    objects = tuple(view_objects)
+    if any(mesh not in objects for mesh in meshes):
+        raise ValueError("scene meshes must be in the active view layer before GLB export")
+    selected = {obj: obj.select_get() for obj in objects}
+    active = view_objects.active
+    try:
+        for obj in objects:
+            obj.select_set(False)
+        for obj in meshes:
+            obj.select_set(True)
+        view_objects.active = meshes[0]
+        return _export(bpy, path, use_selection=True)
+    finally:
+        for obj, was_selected in selected.items():
+            obj.select_set(was_selected)
+        view_objects.active = active
 
 
 def _asset_meshes(bpy_module: Any, object_names: Sequence[str]) -> tuple[Any, ...]:

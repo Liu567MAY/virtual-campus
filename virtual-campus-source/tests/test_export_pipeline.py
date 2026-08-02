@@ -40,12 +40,15 @@ class _Object:
 
 
 class _Exporter:
-    def __init__(self, result={"FINISHED"}):
+    def __init__(self, result={"FINISHED"}, objects=()):
         self.result = result
+        self.objects = tuple(objects)
         self.calls = []
+        self.selected_at_export = []
 
     def __call__(self, **kwargs):
         self.calls.append(kwargs)
+        self.selected_at_export.append({obj.name for obj in self.objects if obj.select_get()})
         if self.result == {"FINISHED"}:
             Path(kwargs["filepath"]).write_bytes(_glb_bytes())
         return self.result
@@ -56,19 +59,35 @@ class _ObjectStore(dict):
         return iter(self.values())
 
 
+class _ViewObjects:
+    def __init__(self, objects):
+        self._objects = tuple(objects)
+        self.active = self._objects[0] if self._objects else None
+
+    def __iter__(self):
+        return iter(self._objects)
+
+
 class _Bpy:
-    def __init__(self, objects, result={"FINISHED"}, unit_system="METRIC", scale_length=1.0, scene_objects=None):
+    def __init__(
+        self,
+        objects,
+        result={"FINISHED"},
+        unit_system="METRIC",
+        scale_length=1.0,
+        scene_objects=None,
+        view_layer_objects=None,
+    ):
         scene_objects = objects if scene_objects is None else scene_objects
+        view_layer_objects = scene_objects if view_layer_objects is None else view_layer_objects
         self.data = type("Data", (), {"objects": _ObjectStore({obj.name: obj for obj in objects})})()
         self.context = type("Context", (), {
             "scene": type("Scene", (), {"unit_settings": type("Units", (), {
                 "system": unit_system, "scale_length": scale_length,
             })(), "objects": scene_objects})(),
-            "view_layer": type("ViewLayer", (), {"objects": type("ViewObjects", (), {
-                "active": objects[0] if objects else None,
-            })()})(),
+            "view_layer": type("ViewLayer", (), {"objects": _ViewObjects(view_layer_objects)})(),
         })()
-        self.exporter = _Exporter(result)
+        self.exporter = _Exporter(result, objects)
         self.ops = type("Ops", (), {"export_scene": type("ExportScene", (), {"gltf": self.exporter})()})()
 
 
@@ -77,24 +96,69 @@ class ExportPipelineTest(unittest.TestCase):
         self.mesh_one = _Object("geo_campus_base", selected=True)
         self.mesh_two = _Object("roof_teaching_building")
         self.camera = _Object("camera", "CAMERA")
-        self.bpy = _Bpy([self.mesh_one, self.mesh_two, self.camera])
+        self.helper = _Object("helper_empty", "EMPTY", selected=True)
+        self.bpy = _Bpy([self.mesh_one, self.mesh_two, self.camera, self.helper])
         self.tempdir = tempfile.TemporaryDirectory()
         self.addCleanup(self.tempdir.cleanup)
 
     def test_module_imports_without_bpy(self):
         self.assertTrue(callable(export_scene))
 
-    def test_scene_export_creates_parent_and_uses_required_flags(self):
+    def test_scene_export_selects_current_scene_meshes_and_restores_state(self):
         output = Path(self.tempdir.name) / "nested" / "scene.glb"
+        original_active = self.bpy.context.view_layer.objects.active
         result = export_scene(output, bpy_module=self.bpy)
         self.assertEqual(result, output.resolve())
         self.assertTrue(result.is_file())
+        self.assertEqual(
+            self.bpy.exporter.selected_at_export,
+            [{"geo_campus_base", "roof_teaching_building"}],
+        )
+        self.assertTrue(self.mesh_one.select_get())
+        self.assertFalse(self.mesh_two.select_get())
+        self.assertFalse(self.camera.select_get())
+        self.assertTrue(self.helper.select_get())
+        self.assertIs(self.bpy.context.view_layer.objects.active, original_active)
         self.assertEqual(self.bpy.exporter.calls, [{
             "filepath": str(result), "export_format": "GLB", "export_yup": True,
-            "use_selection": False, "export_animations": False, "export_cameras": False,
+            "use_selection": True, "export_animations": False, "export_cameras": False,
             "export_lights": False, "export_materials": "EXPORT", "export_normals": True,
             "export_draco_mesh_compression_enable": False, "use_active_scene": True,
         }])
+
+    def test_scene_export_restores_state_when_exporter_fails(self):
+        bpy = _Bpy([self.mesh_one, self.mesh_two, self.helper], result={"CANCELLED"})
+
+        with self.assertRaisesRegex(RuntimeError, "CANCELLED"):
+            export_scene(Path(self.tempdir.name) / "failed-scene.glb", bpy_module=bpy)
+
+        self.assertEqual(
+            bpy.exporter.selected_at_export,
+            [{"geo_campus_base", "roof_teaching_building"}],
+        )
+        self.assertTrue(self.mesh_one.select_get())
+        self.assertFalse(self.mesh_two.select_get())
+        self.assertTrue(self.helper.select_get())
+        self.assertIs(bpy.context.view_layer.objects.active, self.mesh_one)
+
+    def test_scene_export_rejects_mesh_excluded_from_active_view_layer(self):
+        current_mesh = _Object("geo_current", selected=True)
+        excluded_mesh = _Object("geo_excluded")
+        helper = _Object("helper_empty", "EMPTY", selected=True)
+        bpy = _Bpy(
+            [current_mesh, excluded_mesh, helper],
+            scene_objects=[current_mesh, excluded_mesh, helper],
+            view_layer_objects=[current_mesh, helper],
+        )
+
+        with self.assertRaisesRegex(ValueError, "active view layer"):
+            export_scene(Path(self.tempdir.name) / "excluded.glb", bpy_module=bpy)
+
+        self.assertEqual(bpy.exporter.calls, [])
+        self.assertTrue(current_mesh.select_get())
+        self.assertFalse(excluded_mesh.select_get())
+        self.assertTrue(helper.select_get())
+        self.assertIs(bpy.context.view_layer.objects.active, current_mesh)
 
     def test_asset_export_selects_exact_meshes_and_restores_state(self):
         output = Path(self.tempdir.name) / "asset.glb"
