@@ -87,6 +87,16 @@ class XianlinGreyboxConfigTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "building"):
             self.validator().validate_greybox_config(config)
 
+    def test_rejects_road_rectangle_touching_songshan_lake(self):
+        config = self.config()
+        south_gate_node = next(
+            node for node in config["roads"]["nodes"] if node["name"] == "pedestrian_south_gate_node"
+        )
+        south_gate_node["position"] = [0, 0, -245]
+
+        with self.assertRaisesRegex(ValueError, "road.*water"):
+            self.validator().validate_greybox_config(config)
+
     def test_rejects_overlapping_buildings(self):
         config = self.config()
         teaching_building_05 = next(
@@ -129,6 +139,27 @@ class XianlinGreyboxConfigTest(unittest.TestCase):
         )
 
         with self.assertRaisesRegex(ValueError, "vehicle_road.*connected"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_disconnected_pedestrian_network(self):
+        config = self.config()
+        config["roads"]["nodes"].extend(
+            [
+                {"name": "isolated_pedestrian_a", "position": [300, 0, -100]},
+                {"name": "isolated_pedestrian_b", "position": [320, 0, -100]},
+            ]
+        )
+        config["roads"]["segments"].append(
+            {
+                "name": "isolated_pedestrian_link",
+                "from": "isolated_pedestrian_a",
+                "to": "isolated_pedestrian_b",
+                "width": 3,
+                "road_type": "pedestrian_path",
+            }
+        )
+
+        with self.assertRaisesRegex(ValueError, "pedestrian_path.*connected"):
             self.validator().validate_greybox_config(config)
 
     def test_rejects_self_intersecting_lake(self):

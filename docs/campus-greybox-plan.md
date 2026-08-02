@@ -116,6 +116,7 @@ virtual-campus-source/references/xianlin_greybox.json
 | `size` | `[width, height, length]` | 建筑的 `X/Y/Z` 米制尺寸 |
 | `rotation` | number | 绕 `Y` 轴的朝向角度，单位为度 |
 | `importance` | string | `p0`、`p1` 或 `p2` |
+| `color` | `[red, green, blue, alpha]` | RGBA 浮点颜色 |
 
 `type` 始终表达功能而不是形体：图书馆使用 `library`，并使用 `jingye_building` archetype；`jingye_building` 不是功能类型。敬业楼和其余教学楼使用 `teaching_building` 类型及 `jingye_building` archetype，乐群楼使用 `teaching_building` 类型及 `lequn_building` archetype。全部教学楼确认 5 层、20 m；宿舍确认 6 层、19.8 m；北食堂确认 3 层、12 m；中央食堂确认 2 层、8 m。食堂与宿舍仍是可替换灰盒占位，后续可以在不改变功能类别的前提下单独设计。
 
