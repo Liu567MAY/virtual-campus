@@ -1,0 +1,148 @@
+import copy
+import importlib
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+
+
+SOURCE_DIR = Path(__file__).resolve().parents[1]
+SCRIPTS_DIR = SOURCE_DIR / "scripts"
+CONFIG_PATH = SOURCE_DIR / "references" / "xianlin_greybox.json"
+sys.path.insert(0, str(SCRIPTS_DIR))
+
+
+class XianlinGreyboxConfigTest(unittest.TestCase):
+    def validator(self):
+        try:
+            return importlib.import_module("validate_greybox_config")
+        except ModuleNotFoundError:
+            self.fail("validate_greybox_config module must exist")
+
+    def config(self):
+        return self.validator().load_greybox_config(CONFIG_PATH)
+
+    def test_loads_and_validates_current_config(self):
+        validator = self.validator()
+
+        config = validator.load_greybox_config(CONFIG_PATH)
+
+        self.assertIsInstance(config, dict)
+        self.assertIsNone(validator.validate_greybox_config(config))
+
+    def test_cli_validates_default_config(self):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPTS_DIR / "validate_greybox_config.py")],
+            cwd=SOURCE_DIR,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "xianlin_greybox.json: valid")
+
+    def test_rejects_missing_root_section(self):
+        config = self.config()
+        del config["gates"]
+
+        with self.assertRaisesRegex(ValueError, "root sections"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_nonzero_layout_y(self):
+        config = self.config()
+        config["roads"]["nodes"][0]["position"][1] = 0.1
+
+        with self.assertRaisesRegex(ValueError, "Y=0"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_wrong_south_gate_origin(self):
+        config = self.config()
+        south_gate = next(gate for gate in config["gates"] if gate["name"] == "south_gate")
+        south_gate["position"] = [1, 0, 0]
+
+        with self.assertRaisesRegex(ValueError, "south_gate"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_unknown_road_endpoint(self):
+        config = self.config()
+        config["roads"]["segments"][0]["to"] = "missing_node"
+
+        with self.assertRaisesRegex(ValueError, "endpoint"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_road_rectangle_outside_boundary(self):
+        config = self.config()
+        config["roads"]["nodes"][0]["position"] = [1000, 0, 0]
+
+        with self.assertRaisesRegex(ValueError, "campus boundary"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_road_rectangle_touching_building(self):
+        config = self.config()
+        node = next(node for node in config["roads"]["nodes"] if node["name"] == "pedestrian_lake_south_hub")
+        library = next(building for building in config["buildings"] if building["name"] == "library")
+        node["position"] = list(library["position"])
+
+        with self.assertRaisesRegex(ValueError, "building"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_overlapping_buildings(self):
+        config = self.config()
+        teaching_building_05 = next(
+            building for building in config["buildings"] if building["name"] == "teaching_building_05"
+        )
+        teaching_building_06 = next(
+            building for building in config["buildings"] if building["name"] == "teaching_building_06"
+        )
+        teaching_building_06["position"] = list(teaching_building_05["position"])
+
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_invalid_building_semantics(self):
+        config = self.config()
+        library = next(building for building in config["buildings"] if building["name"] == "library")
+        library["type"] = "jingye_building"
+        library["archetype"] = "library"
+        library["floors"] = 4
+
+        with self.assertRaisesRegex(ValueError, "library"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_disconnected_vehicle_network(self):
+        config = self.config()
+        config["roads"]["nodes"].extend(
+            [
+                {"name": "isolated_vehicle_a", "position": [300, 0, -100]},
+                {"name": "isolated_vehicle_b", "position": [320, 0, -100]},
+            ]
+        )
+        config["roads"]["segments"].append(
+            {
+                "name": "isolated_vehicle_link",
+                "from": "isolated_vehicle_a",
+                "to": "isolated_vehicle_b",
+                "width": 6,
+                "road_type": "vehicle_road",
+            }
+        )
+
+        with self.assertRaisesRegex(ValueError, "vehicle_road.*connected"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_self_intersecting_lake(self):
+        config = self.config()
+        config["water"][0]["points"] = [
+            [-20, 0, -120],
+            [20, 0, -160],
+            [-20, 0, -160],
+            [20, 0, -120],
+        ]
+
+        with self.assertRaisesRegex(ValueError, "polygon"):
+            self.validator().validate_greybox_config(config)
+
+
+if __name__ == "__main__":
+    unittest.main()

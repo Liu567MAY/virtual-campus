@@ -109,13 +109,15 @@ virtual-campus-source/references/xianlin_greybox.json
 | 字段 | 格式 | 说明 |
 | --- | --- | --- |
 | `name` | string | 唯一的小写 `snake_case` 建筑名称 |
-| `type` | string | `library`、`teaching_building`、`canteen`、`dormitory` 或 `generic_building` |
+| `type` | string | 功能类别：`library`、`teaching_building`、`dormitory`、`canteen`、`sports_field` 或 `generic_building` |
+| `archetype` | string | 可复用灰盒形体：`jingye_building`、`lequn_building`、`dormitory_block`、`canteen_block`、`sports_field` 或 `teacher_canteen_marker` |
+| `floors` | non-negative integer | 已确认层数；体育场可为 `0`，贴地教师食堂标记可为 `0` 或 `1` |
 | `position` | `[x, y, z]` | 建筑底部中心点，`y` 通常为 `0` |
 | `size` | `[width, height, length]` | 建筑的 `X/Y/Z` 米制尺寸 |
 | `rotation` | number | 绕 `Y` 轴的朝向角度，单位为度 |
 | `importance` | string | `p0`、`p1` 或 `p2` |
 
-图书馆、敬业楼与乐群楼保留独立名称和类型。全部其他教学楼均以 `teaching_building` 类型写入配置，复用敬业楼的低模母体，并按卫星图调整平面尺寸、楼高与朝向。食堂与宿舍以单一、可替换的灰盒占位，后续再单独设计。
+`type` 始终表达功能而不是形体：图书馆使用 `library`，并使用 `jingye_building` archetype；`jingye_building` 不是功能类型。敬业楼和其余教学楼使用 `teaching_building` 类型及 `jingye_building` archetype，乐群楼使用 `teaching_building` 类型及 `lequn_building` archetype。全部教学楼确认 5 层、20 m；宿舍确认 6 层、19.8 m；北食堂确认 3 层、12 m；中央食堂确认 2 层、8 m。食堂与宿舍仍是可替换灰盒占位，后续可以在不改变功能类别的前提下单独设计。
 
 ### `gates`
 
@@ -130,7 +132,8 @@ virtual-campus-source/references/xianlin_greybox.json
 | --- | --- | --- |
 | P0 | 图书馆、敬业楼、乐群楼、食堂、宿舍、北/南/西校门、松山湖 | 必须落位；图书馆、敬业楼、乐群楼使用命名灰盒，食堂和宿舍使用可替换占位灰盒 |
 | P1 | 其余全部教学楼、全部可见校内主路与步行路 | 必须按卫星图的相对位置、道路走向与轮廓落位；教学楼复用敬业楼母体变体 |
-| P2 | 行政楼、创新中心、体育配套及其他非教学建筑 | 预留配置位置，后续按需要补齐 |
+| P1 | 旧体育场、新体育场 | Alpha 导航地标，必须保持可辨识的位置和轮廓 |
+| P2 | 行政楼、创新中心及其他非教学建筑 | 预留配置位置，后续按需要补齐 |
 
 ## 3. 第一版生成范围
 
