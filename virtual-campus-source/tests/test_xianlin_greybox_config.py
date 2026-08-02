@@ -120,6 +120,15 @@ class XianlinGreyboxConfigTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "library"):
             self.validator().validate_greybox_config(config)
 
+    def test_accepts_one_floor_teacher_canteen_marker(self):
+        config = self.config()
+        teacher_canteen_marker = next(
+            building for building in config["buildings"] if building["name"] == "teacher_canteen_marker"
+        )
+        teacher_canteen_marker["floors"] = 1
+
+        self.assertIsNone(self.validator().validate_greybox_config(config))
+
     def test_rejects_disconnected_vehicle_network(self):
         config = self.config()
         config["roads"]["nodes"].extend(

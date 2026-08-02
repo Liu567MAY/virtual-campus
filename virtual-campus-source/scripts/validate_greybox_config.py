@@ -252,7 +252,7 @@ def _validate_building_semantics(building):
     elif name in {"old_sports_field", "new_sports_field"}:
         _require(building_type == "sports_field" and archetype == "sports_field" and floors == 0 and building["importance"] == "p1", f"{name} sports-field semantics are invalid")
     elif name == "teacher_canteen_marker":
-        _require(building_type == "generic_building" and archetype == "teacher_canteen_marker" and floors == 0, "teacher_canteen_marker semantics are invalid")
+        _require(building_type == "generic_building" and archetype == "teacher_canteen_marker" and floors in {0, 1}, "teacher_canteen_marker semantics are invalid")
 
 
 def validate_greybox_config(config: dict) -> None:
