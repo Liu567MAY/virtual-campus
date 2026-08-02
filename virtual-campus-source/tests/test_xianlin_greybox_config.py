@@ -97,6 +97,13 @@ class XianlinGreyboxConfigTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "terrain.name must be campus_base"):
             self.validator().validate_greybox_config(config)
 
+    def test_rejects_road_name_that_collides_with_terrain_derived_name(self):
+        config = self.config()
+        config["roads"]["segments"][0]["name"] = "campus_base_grass"
+
+        with self.assertRaisesRegex(ValueError, "derived Blender object names must be unique"):
+            self.validator().validate_greybox_config(config)
+
     def test_road_segment_malformed_values_return_value_error_and_clean_cli_result(self):
         for field, value in (("from", []), ("road_type", []), ("width", 1e308)):
             with self.subTest(field=field):

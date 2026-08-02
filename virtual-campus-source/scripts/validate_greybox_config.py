@@ -508,6 +508,17 @@ def validate_greybox_config(config: dict) -> None:
     names = [record["name"] for record in named_records]
     _require(len(names) == len(set(names)), "all names must be unique")
 
+    derived_object_names = [
+        f"geo_{terrain['name']}",
+        f"geo_{terrain['name']}_grass",
+        f"geo_{terrain['name']}_water",
+        *(f"geo_{segment['name']}" for segment in roads["segments"]),
+    ]
+    _require(
+        len(derived_object_names) == len(set(derived_object_names)),
+        "derived Blender object names must be unique",
+    )
+
     _validate_network(roads["segments"], "vehicle_road")
     _validate_network(roads["segments"], "pedestrian_path")
     for segment in roads["segments"]:
