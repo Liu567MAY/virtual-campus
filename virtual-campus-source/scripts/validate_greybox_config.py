@@ -15,6 +15,10 @@ ROOT_SECTIONS = {
 }
 SNAKE_CASE = re.compile(r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$")
 EPSILON = 1e-9
+# Current Alpha gate markers are approximate landmarks; 60 m keeps the west
+# marker on its boundary approach while rejecting interior gate placements.
+GATE_BOUNDARY_TOLERANCE_METRES = 60.0
+GATE_NODE_DISTANCE_METRES = 10.0
 REQUIRED_BUILDING_NAMES = frozenset(
     {
         "library",
@@ -45,11 +49,19 @@ BUILDING_SEMANTIC_FAMILIES = (
         "archetype": "jingye_building",
         "floors": frozenset({5}),
         "height": 20,
+        "importance": "p0",
+    },
+    {
+        "names": frozenset({"jingye_building"}),
+        "type": "teaching_building",
+        "archetype": "jingye_building",
+        "floors": frozenset({5}),
+        "height": 20,
+        "importance": "p0",
     },
     {
         "names": frozenset(
             {
-                "jingye_building",
                 "teaching_building_01",
                 "teaching_building_02",
                 "teaching_building_03",
@@ -62,6 +74,7 @@ BUILDING_SEMANTIC_FAMILIES = (
         "archetype": "jingye_building",
         "floors": frozenset({5}),
         "height": 20,
+        "importance": "p1",
     },
     {
         "names": frozenset({"lequn_building"}),
@@ -69,6 +82,7 @@ BUILDING_SEMANTIC_FAMILIES = (
         "archetype": "lequn_building",
         "floors": frozenset({5}),
         "height": 20,
+        "importance": "p0",
     },
     {
         "names": frozenset(
@@ -84,6 +98,7 @@ BUILDING_SEMANTIC_FAMILIES = (
         "archetype": "dormitory_block",
         "floors": frozenset({6}),
         "height": 19.8,
+        "importance": "p0",
     },
     {
         "names": frozenset({"north_canteen"}),
@@ -91,6 +106,7 @@ BUILDING_SEMANTIC_FAMILIES = (
         "archetype": "canteen_block",
         "floors": frozenset({3}),
         "height": 12,
+        "importance": "p0",
     },
     {
         "names": frozenset({"central_canteen"}),
@@ -98,6 +114,7 @@ BUILDING_SEMANTIC_FAMILIES = (
         "archetype": "canteen_block",
         "floors": frozenset({2}),
         "height": 8,
+        "importance": "p0",
     },
     {
         "names": frozenset({"old_sports_field", "new_sports_field"}),
@@ -113,6 +130,7 @@ BUILDING_SEMANTIC_FAMILIES = (
         "archetype": "teacher_canteen_marker",
         "floors": frozenset({0, 1}),
         "height": None,
+        "importance": "p0",
     },
 )
 
@@ -174,6 +192,25 @@ def _point_on_segment(point, start, end):
         abs(_orient(start, end, point)) <= EPSILON
         and min(start[0], end[0]) - EPSILON <= point[0] <= max(start[0], end[0]) + EPSILON
         and min(start[1], end[1]) - EPSILON <= point[1] <= max(start[1], end[1]) + EPSILON
+    )
+
+
+def _distance_to_segment(point, start, end):
+    delta_x = end[0] - start[0]
+    delta_z = end[1] - start[1]
+    length_squared = delta_x * delta_x + delta_z * delta_z
+    if length_squared <= EPSILON:
+        return math.dist(point, start)
+    projection = ((point[0] - start[0]) * delta_x + (point[1] - start[1]) * delta_z) / length_squared
+    projection = min(1.0, max(0.0, projection))
+    nearest = (start[0] + projection * delta_x, start[1] + projection * delta_z)
+    return math.dist(point, nearest)
+
+
+def _point_near_polygon_boundary(point, polygon, tolerance):
+    return any(
+        _distance_to_segment(point, start, end) <= tolerance
+        for start, end in _polygon_edges(polygon)
     )
 
 
@@ -327,8 +364,7 @@ def _validate_building_semantics(building):
     _require(floors in family["floors"], f"{name} floors are invalid")
     if family["height"] is not None:
         _require(math.isclose(height, family["height"]), f"{name} height is invalid")
-    if "importance" in family:
-        _require(building["importance"] == family["importance"], f"{name} importance is invalid")
+    _require(building["importance"] == family["importance"], f"{name} importance is invalid")
 
 
 def validate_greybox_config(config: dict) -> None:
@@ -362,11 +398,12 @@ def validate_greybox_config(config: dict) -> None:
     )
 
     water = config["water"]
-    _require(isinstance(water, list) and water, "water must not be empty")
+    _require(isinstance(water, list) and len(water) == 1, "water must contain exactly one element")
     water_polygons = []
     for water_index, body in enumerate(water):
         _fields(body, {"name", "points", "color"}, f"water[{water_index}]")
         _name(body["name"], f"water[{water_index}].name")
+        _require(body["name"] == "songshan_lake", "water must contain exactly one element named songshan_lake")
         _require(isinstance(body["points"], list), f"water[{water_index}] points must be a list")
         for point_index, point in enumerate(body["points"]):
             _vector(point, f"water[{water_index}].points[{point_index}]", y_zero=True)
@@ -436,12 +473,24 @@ def validate_greybox_config(config: dict) -> None:
         _vector(gate["position"], f"gates[{index}].position", y_zero=True)
         _require(_number(gate["rotation"]), f"gates[{index}].rotation must be finite")
         _require(gate["type"] == "campus_gate_marker", f"gates[{index}].type is invalid")
+        gate_point = _xz(gate["position"])
+        _require(
+            not any(_point_in_polygon(gate_point, water_polygon, strict=False) for water_polygon in water_polygons),
+            f"{gate['name']} must not lie inside or touch water",
+        )
+        _require(
+            not any(_point_in_polygon(gate_point, building_polygon, strict=False) for _, building_polygon in building_polygons),
+            f"{gate['name']} must not lie inside or touch a building footprint",
+        )
+        _require(
+            _point_near_polygon_boundary(gate_point, boundary, GATE_BOUNDARY_TOLERANCE_METRES),
+            f"{gate['name']} must lie within {GATE_BOUNDARY_TOLERANCE_METRES:g} m of the campus boundary",
+        )
         gate_positions[gate["name"]] = gate["position"]
     _require(set(gate_positions) == {"north_gate", "south_gate", "west_gate"}, "gate names are invalid")
     _require(gate_positions["south_gate"] == [0, 0, 0], "south_gate must be exactly [0, 0, 0]")
     distance = math.dist(gate_positions["north_gate"], gate_positions["south_gate"])
     _require(abs(distance - 810) <= 40.5, "north/south gate distance must be within 5% of 810 m")
-
     named_records = [boundary_record, terrain, *water, *roads["nodes"], *roads["segments"], *buildings, *gates]
     names = [record["name"] for record in named_records]
     _require(len(names) == len(set(names)), "all names must be unique")
@@ -455,6 +504,22 @@ def validate_greybox_config(config: dict) -> None:
             _require(_polygons_disjoint(road, water_polygon), f"road {segment['name']} must not touch water[{water_index}]")
         for building_name, building_polygon in building_polygons:
             _require(_polygons_disjoint(road, building_polygon), f"road {segment['name']} must not touch building {building_name}")
+
+    for gate_name, gate_position in gate_positions.items():
+        for node_prefix, road_type in (("vehicle", "vehicle_road"), ("pedestrian", "pedestrian_path")):
+            node_name = f"{node_prefix}_{gate_name}_node"
+            _require(node_name in nodes, f"{gate_name} must have {node_name}")
+            _require(
+                any(
+                    segment["road_type"] == road_type and node_name in {segment["from"], segment["to"]}
+                    for segment in roads["segments"]
+                ),
+                f"{node_name} must belong to a {road_type}",
+            )
+            _require(
+                math.dist(_xz(gate_position), nodes[node_name]) <= GATE_NODE_DISTANCE_METRES,
+                f"{node_name} must be within {GATE_NODE_DISTANCE_METRES:g} m of {gate_name}",
+            )
 
 
 def _default_config_path():

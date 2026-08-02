@@ -223,6 +223,69 @@ class XianlinGreyboxConfigTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "polygon"):
             self.validator().validate_greybox_config(config)
 
+    def test_rejects_library_importance_downgrade(self):
+        config = self.config()
+        library = next(building for building in config["buildings"] if building["name"] == "library")
+        library["importance"] = "p2"
+
+        with self.assertRaisesRegex(ValueError, "library importance"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_renamed_alpha_lake(self):
+        config = self.config()
+        config["water"][0]["name"] = "renamed_lake"
+
+        with self.assertRaisesRegex(ValueError, "songshan_lake"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_second_alpha_water_record(self):
+        config = self.config()
+        second_water = dict(config["water"][0])
+        second_water["name"] = "second_lake"
+        config["water"].append(second_water)
+
+        with self.assertRaisesRegex(ValueError, "exactly one"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_gate_inside_songshan_lake(self):
+        config = self.config()
+        west_gate = next(gate for gate in config["gates"] if gate["name"] == "west_gate")
+        west_gate["position"] = [0, 0, -300]
+
+        with self.assertRaisesRegex(ValueError, "west_gate.*water"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_gate_away_from_campus_boundary(self):
+        config = self.config()
+        west_gate = next(gate for gate in config["gates"] if gate["name"] == "west_gate")
+        west_gate["position"] = [0, 0, -100]
+
+        with self.assertRaisesRegex(ValueError, "west_gate.*boundary"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_missing_gate_vehicle_node(self):
+        config = self.config()
+        for node in config["roads"]["nodes"]:
+            if node["name"] == "vehicle_south_gate_node":
+                node["name"] = "vehicle_south_entrance_node"
+        for segment in config["roads"]["segments"]:
+            for endpoint in ("from", "to"):
+                if segment[endpoint] == "vehicle_south_gate_node":
+                    segment[endpoint] = "vehicle_south_entrance_node"
+
+        with self.assertRaisesRegex(ValueError, "south_gate.*vehicle_south_gate_node"):
+            self.validator().validate_greybox_config(config)
+
+    def test_rejects_gate_node_more_than_ten_metres_from_gate(self):
+        config = self.config()
+        pedestrian_west_gate_node = next(
+            node for node in config["roads"]["nodes"] if node["name"] == "pedestrian_west_gate_node"
+        )
+        pedestrian_west_gate_node["position"] = [-560, 0, -438]
+
+        with self.assertRaisesRegex(ValueError, "pedestrian_west_gate_node.*10 m"):
+            self.validator().validate_greybox_config(config)
+
 
 if __name__ == "__main__":
     unittest.main()
