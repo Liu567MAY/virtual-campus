@@ -283,9 +283,9 @@ def pillar_geometry(center_x: float) -> tuple[list[tuple[float, float, float]], 
     vertices: list[tuple[float, float, float]] = []
     faces: list[tuple[int, ...]] = []
     append_box(vertices, faces, (center_x, 0.0, 0.225), (1.0, 0.95, 0.45))
-    append_tapered_box(vertices, faces, center_x, 0.0, 0.45, 3.65, (0.78, 0.72), (0.66, 0.62))
-    append_box(vertices, faces, (center_x, 0.0, 3.825), (0.92, 0.82, 0.35))
-    append_uv_sphere(vertices, faces, (center_x, 0.0, 4.38), 0.3)
+    append_tapered_box(vertices, faces, center_x, 0.0, 0.45, 3.97, (0.78, 0.72), (0.66, 0.62))
+    append_box(vertices, faces, (center_x, 0.0, 4.145), (0.92, 0.82, 0.35))
+    append_uv_sphere(vertices, faces, (center_x, 0.0, 4.70), 0.3)
     return vertices, faces
 
 

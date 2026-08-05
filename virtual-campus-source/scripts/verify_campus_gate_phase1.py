@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import bpy
@@ -152,8 +153,15 @@ if bpy.data.materials:
 
 points = [point for obj in mesh_objects for point in evaluated_world_points(obj, depsgraph)]
 bounds = rounded(bounds_for(points))
-if bounds[:5] != [-5.0, -1.0, 0.0, 5.0, 1.0] or not 4.5 <= bounds[5] <= 5.0:
-    fail(f"asset envelope must be exactly 10m x 2m and no taller than 5m: {bounds}")
+evaluated_asset_max_z = max(point.z for point in points)
+if (
+    bounds[:5] != [-5.0, -1.0, 0.0, 5.0, 1.0]
+    or not math.isclose(evaluated_asset_max_z, 5.0, abs_tol=0.0005)
+):
+    fail(
+        "asset envelope must be exactly 10m x 2m with an evaluated 5.0m maximum height: "
+        f"{bounds} (raw max Z={evaluated_asset_max_z:.6f})"
+    )
 
 expected_x_ranges = {
     "Left_Pillar": [-5.0, -4.0],
