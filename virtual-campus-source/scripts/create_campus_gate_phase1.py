@@ -240,23 +240,35 @@ def append_xz_strut(
     )
 
 
+def mark_structural_edges_sharp(mesh: bpy.types.Mesh, angle_threshold: float) -> None:
+    """Split normals only at structural corners while keeping faces smooth."""
+    polygon_normals: dict[tuple[int, int], list[Vector]] = {}
+    for polygon in mesh.polygons:
+        for edge_key in polygon.edge_keys:
+            polygon_normals.setdefault(edge_key, []).append(polygon.normal.copy())
+    for edge in mesh.edges:
+        normals = polygon_normals.get(edge.key, [])
+        edge.use_edge_sharp = len(normals) == 1 or (
+            len(normals) == 2 and normals[0].angle(normals[1]) >= angle_threshold
+        )
+
+
 def create_mesh_object(
     collection: bpy.types.Collection,
     name: str,
     vertices: list[tuple[float, float, float]],
     faces: list[tuple[int, ...]],
     parent: bpy.types.Object,
-    display_color: tuple[float, float, float, float],
 ) -> bpy.types.Object:
     mesh = bpy.data.meshes.new(f"{name}_Mesh")
     mesh.from_pydata(vertices, [], faces)
     mesh.update()
     for polygon in mesh.polygons:
         polygon.use_smooth = True
+    mark_structural_edges_sharp(mesh, math.radians(60.0))
     obj = bpy.data.objects.new(name, mesh)
     collection.objects.link(obj)
     obj.parent = parent
-    obj.color = display_color
     bevel = obj.modifiers.new("Soft_0_05m_Bevel", "BEVEL")
     bevel.width = 0.05
     bevel.segments = 3
@@ -288,8 +300,9 @@ def build_gate() -> tuple[bpy.types.Collection, dict[str, bpy.types.Object]]:
     scene.render.image_settings.file_format = "PNG"
     scene.render.film_transparent = False
     scene.display.shading.light = "STUDIO"
-    scene.display.shading.color_type = "OBJECT"
-    scene.display.shading.show_shadows = True
+    scene.display.shading.color_type = "SINGLE"
+    scene.display.shading.single_color = (0.62, 0.62, 0.62)
+    scene.display.shading.show_shadows = False
     scene.display.shading.show_cavity = True
     scene.display.shading.cavity_type = "WORLD"
     scene.display.shading.background_type = "VIEWPORT"
@@ -306,58 +319,53 @@ def build_gate() -> tuple[bpy.types.Collection, dict[str, bpy.types.Object]]:
     asset_collection.objects.link(frame)
     frame.parent = root
 
-    stone = (0.76, 0.78, 0.82, 1.0)
-    accent = (0.30, 0.47, 0.68, 1.0)
-    dark = (0.18, 0.23, 0.30, 1.0)
-    placeholder = (0.43, 0.58, 0.45, 1.0)
     modules: dict[str, bpy.types.Object] = {}
 
     for name, center_x in (("Left_Pillar", -4.5), ("Right_Pillar", 2.5)):
         vertices, faces = pillar_geometry(center_x)
-        modules[name] = create_mesh_object(asset_collection, name, vertices, faces, frame, stone)
+        modules[name] = create_mesh_object(asset_collection, name, vertices, faces, frame)
 
     vertices, faces = [], []
     append_box(vertices, faces, (-1.0, 0.0, 3.55), (6.0, 0.64, 0.48))
-    modules["Top_Beam"] = create_mesh_object(asset_collection, "Top_Beam", vertices, faces, frame, accent)
+    modules["Top_Beam"] = create_mesh_object(asset_collection, "Top_Beam", vertices, faces, frame)
 
     vertices, faces = [], []
-    append_pitched_roof(vertices, faces, (-4.15, 0.75), (-0.78, 0.78), 4.34, 5.0, 0.18)
-    modules["Gate_Roof"] = create_mesh_object(asset_collection, "Gate_Roof", vertices, faces, root, dark)
+    # The control ridge compensates for bevel truncation so evaluated geometry peaks at 5.0 m.
+    append_pitched_roof(vertices, faces, (-4.15, 0.75), (-0.78, 0.78), 4.34, 5.0203, 0.18)
+    modules["Gate_Roof"] = create_mesh_object(asset_collection, "Gate_Roof", vertices, faces, root)
 
     vertices, faces = [], []
     append_box(vertices, faces, (-1.7, 0.0, 1.6), (4.6, 0.36, 2.6))
-    modules["Gate_Name_Board"] = create_mesh_object(
-        asset_collection, "Gate_Name_Board", vertices, faces, root, stone
-    )
+    modules["Gate_Name_Board"] = create_mesh_object(asset_collection, "Gate_Name_Board", vertices, faces, root)
 
     vertices, faces = [], []
     append_box(vertices, faces, (4.0, 0.0, 0.1), (2.0, 2.0, 0.2))
     append_box(vertices, faces, (4.0, 0.0, 1.3), (1.8, 1.7, 2.4))
     append_pitched_roof(vertices, faces, (3.0, 5.0), (-1.0, 1.0), 2.55, 3.0, 0.13)
     modules["Gate_Security_Booth"] = create_mesh_object(
-        asset_collection, "Gate_Security_Booth", vertices, faces, root, accent
+        asset_collection, "Gate_Security_Booth", vertices, faces, root
     )
 
     vertices, faces = [], []
     append_box(vertices, faces, (0.65, 0.0, 1.25), (0.1, 0.22, 2.1))
     append_box(vertices, faces, (1.95, 0.0, 1.25), (0.1, 0.22, 2.1))
-    panel_edges = (0.68, 0.99, 1.30, 1.61, 1.92)
+    panel_edges = (0.70, 1.30, 1.90)
     for x0, x1 in zip(panel_edges, panel_edges[1:]):
         append_xz_strut(vertices, faces, (x0, 0.5), (x1, 2.0), 0.075, 0.18)
         append_xz_strut(vertices, faces, (x0, 2.0), (x1, 0.5), 0.075, 0.18)
     modules["Gate_Folding_Barrier"] = create_mesh_object(
-        asset_collection, "Gate_Folding_Barrier", vertices, faces, root, dark
+        asset_collection, "Gate_Folding_Barrier", vertices, faces, root
     )
 
     for name, center_x in (("Flower_Bed_Left", -3.15), ("Flower_Bed_Right", -1.25)):
         vertices, faces = [], []
         append_box(vertices, faces, (center_x, -0.7, 0.2), (1.25, 0.48, 0.4))
-        modules[name] = create_mesh_object(asset_collection, name, vertices, faces, root, placeholder)
+        modules[name] = create_mesh_object(asset_collection, name, vertices, faces, root)
 
     vertices, faces = [], []
     append_box(vertices, faces, (2.55, -0.72, 0.75), (0.12, 0.12, 1.5))
     append_box(vertices, faces, (2.55, -0.72, 1.55), (0.62, 0.16, 0.48))
-    modules["Sign_Post"] = create_mesh_object(asset_collection, "Sign_Post", vertices, faces, root, placeholder)
+    modules["Sign_Post"] = create_mesh_object(asset_collection, "Sign_Post", vertices, faces, root)
 
     return rig_collection, modules
 

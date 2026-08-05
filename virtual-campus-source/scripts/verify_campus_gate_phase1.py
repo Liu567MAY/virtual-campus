@@ -42,6 +42,18 @@ def rounded(values: tuple[float, ...] | list[float]) -> list[float]:
     return [round(value, 3) for value in values]
 
 
+def evaluated_world_points(
+    obj: bpy.types.Object, depsgraph: bpy.types.Depsgraph
+) -> list[Vector]:
+    """Return world-space points after applying the object's modifiers."""
+    evaluated = obj.evaluated_get(depsgraph)
+    evaluated_mesh = evaluated.to_mesh()
+    try:
+        return [evaluated.matrix_world @ vertex.co.copy() for vertex in evaluated_mesh.vertices]
+    finally:
+        evaluated.to_mesh_clear()
+
+
 asset_collection = bpy.data.collections.get("CampusGate_Asset")
 if asset_collection is None:
     fail("CampusGate_Asset collection is missing")
@@ -72,6 +84,7 @@ if len({obj.data.as_pointer() for obj in mesh_objects}) != len(mesh_objects):
     fail("every gate module must own independent mesh data")
 
 scene = bpy.context.scene
+depsgraph = bpy.context.evaluated_depsgraph_get()
 if (
     scene.unit_settings.system != "METRIC"
     or scene.unit_settings.scale_length != 1.0
@@ -80,16 +93,19 @@ if (
     fail("scene unit system must be metric metres at scale 1.0")
 if scene.render.engine != "BLENDER_WORKBENCH":
     fail("preview rendering must use Blender Workbench")
+if scene.display.shading.color_type != "SINGLE":
+    fail("Phase 1 previews must use one neutral Workbench single color")
+single_color = rounded(tuple(scene.display.shading.single_color))
+if max(single_color) - min(single_color) > 0.001 or not 0.35 <= single_color[0] <= 0.85:
+    fail(f"Workbench single color must be neutral gray: {single_color}")
+if scene.display.shading.show_shadows:
+    fail("Workbench cast shadows must be disabled to avoid false planar artifacts")
 if any(obj.type == "LIGHT" for obj in scene.objects):
     fail("the scene must not contain light objects")
 if bpy.data.materials:
     fail("Phase 1 must not create materials")
 
-points = [
-    obj.matrix_world @ vertex.co
-    for obj in mesh_objects
-    for vertex in obj.data.vertices
-]
+points = [point for obj in mesh_objects for point in evaluated_world_points(obj, depsgraph)]
 bounds = rounded(
     tuple(min(point[axis] for point in points) for axis in range(3))
     + tuple(max(point[axis] for point in points) for axis in range(3))
@@ -107,15 +123,22 @@ expected_x_ranges = {
 module_x_ranges: dict[str, list[float]] = {}
 for name, expected in expected_x_ranges.items():
     obj = bpy.data.objects[name]
-    world_points = [obj.matrix_world @ vertex.co for vertex in obj.data.vertices]
+    world_points = evaluated_world_points(obj, depsgraph)
     actual = rounded([min(point.x for point in world_points), max(point.x for point in world_points)])
     module_x_ranges[name] = actual
     if actual != expected:
         fail(f"{name} x range must be {expected}, got {actual}")
 
 booth = bpy.data.objects["Gate_Security_Booth"]
-if rounded(tuple(booth.dimensions)) != [2.0, 2.0, 3.0]:
-    fail(f"security booth must be exactly 2m x 2m x 3m: {rounded(tuple(booth.dimensions))}")
+booth_points = evaluated_world_points(booth, depsgraph)
+booth_dimensions = rounded(
+    [
+        max(point[axis] for point in booth_points) - min(point[axis] for point in booth_points)
+        for axis in range(3)
+    ]
+)
+if booth_dimensions != [2.0, 2.0, 3.0]:
+    fail(f"security booth must be exactly 2m x 2m x 3m: {booth_dimensions}")
 
 for obj in mesh_objects:
     bevels = [modifier for modifier in obj.modifiers if modifier.type == "BEVEL"]
@@ -123,6 +146,17 @@ for obj in mesh_objects:
         fail(f"{obj.name} must have a 0.05m bevel")
     if not obj.data.polygons or any(not polygon.use_smooth for polygon in obj.data.polygons):
         fail(f"{obj.name} must use smooth shading")
+    if not any(edge.use_edge_sharp for edge in obj.data.edges):
+        fail(f"{obj.name} must mark structural edges sharp for clean planar shading")
+    if rounded(tuple(obj.color)) != [1.0, 1.0, 1.0, 1.0]:
+        fail(f"{obj.name} must not carry deliberate object color")
+
+barrier = bpy.data.objects["Gate_Folding_Barrier"]
+if len(barrier.data.polygons) != 36:
+    fail(
+        "Gate_Folding_Barrier must be exactly two simple X bays plus two end posts; "
+        f"got {len(barrier.data.polygons)} base polygons"
+    )
 
 preview_rig = bpy.data.collections.get("CampusGate_Preview_Rig")
 if preview_rig is None:
@@ -139,7 +173,6 @@ if preview_names != expected_cameras or any(obj.type != "CAMERA" for obj in prev
 if bpy.data.objects["CampusGate_Camera_Front"].location.y >= 0.0:
     fail("front preview camera must view the asset from -Y")
 
-depsgraph = bpy.context.evaluated_depsgraph_get()
 triangle_count = 0
 for obj in mesh_objects:
     evaluated = obj.evaluated_get(depsgraph)
@@ -160,12 +193,14 @@ if missing_previews:
 
 result = {
     "asset_bounds_m": bounds,
-    "booth_dimensions_m": rounded(tuple(booth.dimensions)),
+    "barrier_base_polygons": len(barrier.data.polygons),
+    "booth_dimensions_m": booth_dimensions,
     "evaluated_triangles": triangle_count,
     "module_x_ranges_m": module_x_ranges,
     "preview_cameras": sorted(expected_cameras),
     "preview_files": [path.name for path in EXPECTED_PREVIEWS],
     "units": scene.unit_settings.system,
     "length_unit": scene.unit_settings.length_unit,
+    "workbench_single_color": single_color,
 }
 print("CAMPUS_GATE_PHASE1_VERIFIED " + json.dumps(result, ensure_ascii=False, sort_keys=True))
