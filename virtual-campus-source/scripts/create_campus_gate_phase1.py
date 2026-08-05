@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import time
 from pathlib import Path
 
 import bpy
@@ -17,6 +18,7 @@ PREVIEW_PATHS = {
     "45deg": PREVIEW_DIR / "campus_gate_phase1_45deg.png",
     "top": PREVIEW_DIR / "campus_gate_phase1_top.png",
 }
+PREVIEW_TIMESTAMP_KEY = "CampusGate_Preview_Generated_At"
 
 
 def clear_scene() -> None:
@@ -330,21 +332,26 @@ def build_gate() -> tuple[bpy.types.Collection, dict[str, bpy.types.Object]]:
     modules["Top_Beam"] = create_mesh_object(asset_collection, "Top_Beam", vertices, faces, frame)
 
     vertices, faces = [], []
-    # The control ridge compensates for bevel truncation so evaluated geometry peaks at 5.0 m.
-    append_pitched_roof(vertices, faces, (-4.15, 0.75), (-0.78, 0.78), 4.34, 5.0203, 0.18)
-    modules["Gate_Roof"] = create_mesh_object(asset_collection, "Gate_Roof", vertices, faces, root)
-
-    vertices, faces = [], []
     append_box(vertices, faces, (-1.7, 0.0, 1.6), (4.6, 0.36, 2.6))
     modules["Gate_Name_Board"] = create_mesh_object(asset_collection, "Gate_Name_Board", vertices, faces, root)
 
     vertices, faces = [], []
+    # Roofless booth shell: front frame leaves a recessed doorway and window-region volume readable.
     append_box(vertices, faces, (4.0, 0.0, 0.1), (2.0, 2.0, 0.2))
-    append_box(vertices, faces, (4.0, 0.0, 1.3), (1.8, 1.7, 2.4))
-    append_pitched_roof(vertices, faces, (3.0, 5.0), (-1.0, 1.0), 2.55, 3.0, 0.13)
+    append_box(vertices, faces, (4.0, 0.74, 1.3), (1.8, 0.22, 2.4))
+    append_box(vertices, faces, (3.2, 0.0, 1.3), (0.2, 1.7, 2.4))
+    append_box(vertices, faces, (4.8, 0.0, 1.3), (0.2, 1.7, 2.4))
+    append_box(vertices, faces, (4.0, -0.88, 2.33), (1.8, 0.16, 0.34))
+    append_box(vertices, faces, (3.98, -0.88, 1.25), (0.12, 0.16, 1.82))
+    append_box(vertices, faces, (3.64, -0.70, 1.22), (0.52, 0.16, 1.72))
+    append_box(vertices, faces, (4.35, -0.70, 1.46), (0.58, 0.14, 0.78))
     modules["Gate_Security_Booth"] = create_mesh_object(
         asset_collection, "Gate_Security_Booth", vertices, faces, root
     )
+
+    vertices, faces = [], []
+    append_pitched_roof(vertices, faces, (3.0, 5.0), (-1.0, 1.0), 2.55, 3.0, 0.13)
+    modules["Gate_Roof"] = create_mesh_object(asset_collection, "Gate_Roof", vertices, faces, root)
 
     vertices, faces = [], []
     append_box(vertices, faces, (0.65, 0.0, 1.25), (0.1, 0.22, 2.1))
@@ -415,6 +422,7 @@ def render_previews(rig_collection: bpy.types.Collection) -> dict[str, bpy.types
             11.8,
         ),
     }
+    scene[PREVIEW_TIMESTAMP_KEY] = time.time()
     for label, camera in cameras.items():
         scene.camera = camera
         scene.render.filepath = str(PREVIEW_PATHS[label])
