@@ -25,6 +25,19 @@ PREVIEWS = {
     "rear_45deg": "lequn_phase2_rear_45deg.png",
     "top": "lequn_phase2_top.png",
 }
+SIDE_WINDOW_LAYOUT = {
+    1.8: (-3.25, -0.95, 0.20, 2.50),
+    5.1: (-3.25, -2.10, -0.95, 0.20, 1.35, 2.50),
+    8.4: (-3.25, -2.10, -0.95, 0.20, 1.35, 2.50),
+}
+SIDE_DOOR_Y = (-2.10, 1.35)
+SIDE_WALL_FACE_SIGNATURE = (
+    (-4.0, -2.54, 0.0, 11.2, 16.352),
+    (-2.54, -1.66, 2.35, 11.2, 7.788),
+    (-1.66, 0.91, 0.0, 11.2, 28.784),
+    (0.91, 1.79, 2.35, 11.2, 7.788),
+    (1.79, 3.0, 0.0, 11.2, 13.552),
+)
 REQUIRED_OBJECTS = {
     "Lequn_Root", "Lequn_MainBody", "Lequn_Entrance_Block", "Lequn_LeftWing",
     "Lequn_RightWing", "Lequn_Roof_Main", "Lequn_Roof_LeftWing",
@@ -158,6 +171,90 @@ def component_centers(obj: bpy.types.Object) -> list[tuple[float, float, float]]
     return centers
 
 
+def polygon_area(points: list[Vector]) -> float:
+    if len(points) < 3:
+        return 0.0
+    origin = points[0]
+    return sum((points[index] - origin).cross(points[index + 1] - origin).length / 2.0
+               for index in range(1, len(points) - 1))
+
+
+def side_wall_coverage(
+    obj: bpy.types.Object,
+    outward_sign: float,
+) -> tuple[tuple[tuple[float, ...], ...], float, int]:
+    outer_x = world_bounds(obj)[0 if outward_sign < 0.0 else 3]
+    signature = []
+    area_total = 0.0
+    degenerate = 0
+    for polygon in obj.data.polygons:
+        points = [obj.matrix_world @ obj.data.vertices[index].co for index in polygon.vertices]
+        if not all(abs(point.x - outer_x) <= 0.001 for point in points):
+            continue
+        area = polygon_area(points)
+        if area <= 0.001:
+            degenerate += 1
+            continue
+        y_min, y_max = min(point.y for point in points), max(point.y for point in points)
+        z_min, z_max = min(point.z for point in points), max(point.z for point in points)
+        signature.append(tuple(round(value, 3) for value in (y_min, y_max, z_min, z_max, area)))
+        area_total += area
+    return tuple(sorted(signature)), round(area_total, 3), degenerate
+
+
+def side_aperture_signature(obj: bpy.types.Object, outward_sign: float) -> tuple[tuple[float, float], ...]:
+    outer_x = world_bounds(obj)[0 if outward_sign < 0.0 else 3]
+    intervals = []
+    for polygon in obj.data.polygons:
+        points = [obj.matrix_world @ obj.data.vertices[index].co for index in polygon.vertices]
+        if not all(abs(point.x - outer_x) <= 0.001 for point in points) or polygon_area(points) <= 0.001:
+            continue
+        z_min, z_max = min(point.z for point in points), max(point.z for point in points)
+        if z_min <= 0.001 and z_max >= 2.20:
+            intervals.append((min(point.y for point in points), max(point.y for point in points)))
+    merged = []
+    for start, end in sorted(intervals):
+        if merged and start <= merged[-1][1] + 0.001:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    gaps = []
+    cursor = world_bounds(obj)[1]
+    for start, end in merged:
+        if start - cursor > 0.05:
+            gaps.append((round((cursor + start) / 2.0, 3), round(start - cursor, 3)))
+        cursor = max(cursor, end)
+    y_max = world_bounds(obj)[4]
+    if y_max - cursor > 0.05:
+        gaps.append((round((cursor + y_max) / 2.0, 3), round(y_max - cursor, 3)))
+    return tuple(gaps)
+
+
+def side_floor_y_multiset(obj: bpy.types.Object, outward_sign: float) -> Counter:
+    result = Counter()
+    levels = tuple(SIDE_WINDOW_LAYOUT)
+    for x, y, z in component_centers(obj):
+        if outward_sign * x <= 12.5:
+            continue
+        level = min(levels, key=lambda candidate: abs(z - candidate))
+        if abs(z - level) <= 0.80:
+            result[(level, round(y, 3))] += 1
+    return result
+
+
+def expected_side_window_multiset(y_offsets: tuple[float, ...]) -> Counter:
+    result = Counter()
+    for level, positions in SIDE_WINDOW_LAYOUT.items():
+        for y in positions:
+            for offset in y_offsets:
+                result[(level, round(y + offset, 3))] += 1
+    return result
+
+
+def side_y_multiset(obj: bpy.types.Object, outward_sign: float) -> Counter:
+    return Counter(round(y, 3) for x, y, _z in component_centers(obj) if outward_sign * x > 12.5)
+
+
 def side_elevation_violations() -> list[str]:
     """Return every structural reason the asset cannot read as a true long X-side elevation."""
     violations = []
@@ -173,6 +270,13 @@ def side_elevation_violations() -> list[str]:
         bounds = world_bounds(main_body)
         if bounds[0] > -12.95 or bounds[3] < 12.95 or bounds[4] - bounds[1] < 6.5 or bounds[5] < 11.0:
             violations.append(f"outer X sides are not continuous three-storey main facades: {bounds}")
+        for side in (-1.0, 1.0):
+            coverage, area, degenerate = side_wall_coverage(main_body, side)
+            if coverage != SIDE_WALL_FACE_SIGNATURE or not math.isclose(area, 74.264, abs_tol=0.001) or degenerate:
+                violations.append(
+                    f"X side {int(side):+d} needs 74.264m2 of non-degenerate wall coverage, "
+                    f"got area={area}, degenerate={degenerate}, faces={coverage}"
+                )
 
     if main_roof is None:
         violations.append("missing main roof")
@@ -201,6 +305,24 @@ def side_elevation_violations() -> list[str]:
             }
             if counts != {1.8: 4, 5.1: 6, 8.4: 6}:
                 violations.append(f"X side {int(side):+d} needs 4/6/6 long-facade windows, got {counts}")
+        window_components = {
+            "recesses": ("Lequn_Window_Recesses", (0.0,)),
+            "frames": ("Lequn_Window_Frames", (-0.30, 0.0, 0.0, 0.30)),
+            "glass": ("Lequn_Window_Glass", (0.0,)),
+            "mullions": ("Lequn_Window_Mullions", (0.0, 0.0)),
+        }
+        for side in (-1.0, 1.0):
+            for label, (name, y_offsets) in window_components.items():
+                obj = bpy.data.objects.get(name)
+                if obj is None:
+                    violations.append(f"missing window {label}")
+                    continue
+                actual = side_floor_y_multiset(obj, side)
+                expected = expected_side_window_multiset(y_offsets)
+                if actual != expected:
+                    violations.append(
+                        f"X side {int(side):+d} {label} must preserve the complete floor/Y multiset: {actual}"
+                    )
 
     if door_panels is None:
         violations.append("missing door panels")
@@ -217,6 +339,38 @@ def side_elevation_violations() -> list[str]:
         centers = component_centers(awnings)
         if len(centers) != 4 or not has_x_mirrored_geometry(awnings):
             violations.append(f"side-door awnings must be four X-mirrored modules, got {len(centers)}")
+    door_objects = {
+        "panels": door_panels,
+        "glass": bpy.data.objects.get("Lequn_Door_Glass"),
+        "frames": bpy.data.objects.get("Lequn_Door_Frames"),
+        "hardware": bpy.data.objects.get("Lequn_Door_Hardware"),
+        "awnings": awnings,
+    }
+    missing_door_modules = [label for label, obj in door_objects.items() if obj is None]
+    if missing_door_modules:
+        violations.append(f"missing door modules: {missing_door_modules}")
+    if main_body is not None and not missing_door_modules:
+        expected_door_centers = Counter(round(y, 3) for y in SIDE_DOOR_Y)
+        expected_door_modules = {
+            "panels": expected_door_centers,
+            "glass": expected_door_centers,
+            "frames": Counter((-2.485, -2.10, -2.10, -1.715, 0.965, 1.35, 1.35, 1.735)),
+            "hardware": Counter((-1.854, 1.596)),
+            "awnings": expected_door_centers,
+        }
+        for side in (-1.0, 1.0):
+            apertures = side_aperture_signature(main_body, side)
+            aperture_centers = Counter(center for center, _width in apertures)
+            if apertures != ((-2.10, 0.88), (1.35, 0.88)):
+                violations.append(f"X side {int(side):+d} door apertures changed: {apertures}")
+            for label, expected in expected_door_modules.items():
+                actual = side_y_multiset(door_objects[label], side)
+                if actual != expected:
+                    violations.append(f"X side {int(side):+d} door {label} Y multiset changed: {actual}")
+            if side_y_multiset(door_panels, side) != aperture_centers or side_y_multiset(awnings, side) != aperture_centers:
+                violations.append(
+                    f"X side {int(side):+d} door panels, apertures, and awnings must match one-to-one"
+                )
     return violations
 
 
@@ -250,24 +404,6 @@ def side_door_aperture_is_open(obj: bpy.types.Object, outward_sign: float) -> bo
 def camera_faces(camera: bpy.types.Object, target: Vector, minimum_dot: float) -> bool:
     forward = camera.matrix_world.to_quaternion() @ Vector((0.0, 0.0, -1.0))
     return forward.dot((target - camera.location).normalized()) >= minimum_dot
-
-
-def side_window_door_depths(outward_sign: float) -> tuple[float, float]:
-    window_points = []
-    for name in ("Lequn_Window_Recesses", "Lequn_Window_Frames", "Lequn_Window_Glass", "Lequn_Window_Mullions"):
-        for point in world_points(bpy.data.objects[name]):
-            if outward_sign * point.x > 12.5 and -0.70 <= point.y <= 0.70 and 1.0 <= point.z <= 2.6:
-                window_points.append(point)
-    door_points = []
-    for name in ("Lequn_Door_Panels", "Lequn_Door_Frames", "Lequn_Door_Glass", "Lequn_Door_Hardware"):
-        for point in world_points(bpy.data.objects[name]):
-            if outward_sign * point.x > 12.5 and 0.05 <= point.y <= 1.75 and 0.0 <= point.z <= 2.5:
-                door_points.append(point)
-    require(bool(window_points) and bool(door_points), "side-window/door depth samples are missing")
-    return (
-        max(outward_sign * point.x for point in window_points),
-        min(outward_sign * point.x for point in door_points),
-    )
 
 
 def evaluated_triangle_counts(objects: list[bpy.types.Object]) -> dict[str, int]:
