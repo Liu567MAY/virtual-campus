@@ -127,25 +127,66 @@ def rebuild_entrance_with_door_aperture(obj: bpy.types.Object) -> None:
     bpy.data.meshes.remove(old_mesh)
 
 
-def rebuild_wing_with_side_door_aperture(obj: bpy.types.Object, outward_sign: float) -> None:
-    vertices: list[tuple[float, float, float]] = []
-    faces: list[tuple[int, ...]] = []
-    phase1.append_box(vertices, faces, (outward_sign * 10.35, -1.0, 3.7), (4.7, 8.0, 7.4))
-    outer_x = outward_sign * 12.85
-    for center, size in (
-        ((outer_x, -2.835, 3.7), (0.3, 4.33, 7.4)),
-        ((outer_x, 2.3625, 3.7), (0.3, 1.275, 7.4)),
-        ((outer_x, -0.2975, 0.5375), (0.3, 0.745, 1.075)),
-        ((outer_x, 0.0, 4.9625), (0.3, 1.34, 4.875)),
-        ((outer_x, 1.1975, 4.85), (0.3, 1.055, 5.1)),
-    ):
-        phase1.append_box(vertices, faces, center, size)
+SIDE_WINDOW_Y = (-3.25, -2.10, -0.95, 0.20, 1.35, 2.50)
+SIDE_DOOR_Y = (-2.10, 1.35)
+
+
+def replace_mesh(obj: bpy.types.Object, vertices: list[tuple[float, float, float]], faces: list[tuple[int, ...]]) -> None:
     old_mesh = obj.data
-    mesh = bpy.data.meshes.new(f"{obj.name}_mesh_phase2")
+    mesh = bpy.data.meshes.new(f"{obj.name}_mesh_phase2_1")
     mesh.from_pydata(vertices, [], faces)
     mesh.update()
     obj.data = mesh
     bpy.data.meshes.remove(old_mesh)
+
+
+def rebuild_main_body_with_side_door_apertures(obj: bpy.types.Object) -> None:
+    vertices: list[tuple[float, float, float]] = []
+    faces: list[tuple[int, ...]] = []
+    phase1.append_box(vertices, faces, (0.0, -0.5, 5.6), (25.4, 7.0, 11.2))
+    door_width = 0.88
+    door_height = 2.35
+    intervals = [(-4.0, SIDE_DOOR_Y[0] - door_width / 2.0)]
+    intervals.append((SIDE_DOOR_Y[0] + door_width / 2.0, SIDE_DOOR_Y[1] - door_width / 2.0))
+    intervals.append((SIDE_DOOR_Y[1] + door_width / 2.0, 3.0))
+    for outward_sign in (-1.0, 1.0):
+        outer_x = outward_sign * 12.85
+        for y_min, y_max in intervals:
+            phase1.append_box(
+                vertices, faces,
+                (outer_x, (y_min + y_max) / 2.0, 5.6),
+                (0.3, y_max - y_min, 11.2),
+            )
+        for door_y in SIDE_DOOR_Y:
+            phase1.append_box(
+                vertices, faces,
+                (outer_x, door_y, (door_height + 11.2) / 2.0),
+                (0.3, door_width, 11.2 - door_height),
+            )
+    replace_mesh(obj, vertices, faces)
+
+
+def rebuild_front_wing(obj: bpy.types.Object, outward_sign: float) -> None:
+    vertices: list[tuple[float, float, float]] = []
+    faces: list[tuple[int, ...]] = []
+    center_x = outward_sign * 7.75
+    phase1.append_box(vertices, faces, (center_x, -4.9, 3.7), (10.5, 2.2, 7.4))
+    replace_mesh(obj, vertices, faces)
+
+
+def rebuild_roofs() -> None:
+    vertices: list[tuple[float, float, float]] = []
+    faces: list[tuple[int, ...]] = []
+    phase1.append_gable_along_y(vertices, faces, -13.25, 13.25, -4.25, 3.25, 11.0, 11.45, 15.0)
+    replace_mesh(bpy.data.objects["Lequn_Roof_Main"], vertices, faces)
+
+    for name, x_min, x_max in (
+        ("Lequn_Roof_LeftWing", -13.15, -2.35),
+        ("Lequn_Roof_RightWing", 2.35, 13.15),
+    ):
+        vertices, faces = [], []
+        phase1.append_gable_along_y(vertices, faces, x_min, x_max, -6.15, -3.65, 7.25, 7.65, 9.45)
+        replace_mesh(bpy.data.objects[name], vertices, faces)
 
 
 def remove_object(name: str) -> None:
@@ -209,25 +250,26 @@ def build_windows(
 ) -> None:
     groups = {key: ([], []) for key in ("recess", "frame", "glass", "mullion")}
     levels = (1.8, 5.1, 8.4)
-    for z in levels:
-        for x in (-5.4, -2.2, 2.2, 5.4):
-            append_window_module(groups, (x, -5.0, z), 1.38, 1.45, "Y", -1.0)
-        for x in (-5.4, 5.4):
-            append_window_module(groups, (x, 3.0, z), 1.38, 1.45, "Y", 1.0)
     for z in levels[:2]:
-        for x in (-11.5, -9.5, 9.5, 11.5):
-            append_window_module(groups, (x, -5.0, z), 1.32, 1.45, "Y", -1.0)
-            append_window_module(groups, (x, 3.0, z), 1.32, 1.45, "Y", 1.0)
+        for x in (-11.0, -8.0, -5.0, 5.0, 8.0, 11.0):
+            append_window_module(groups, (x, -6.0, z), 1.32, 1.45, "Y", -1.0)
+    for x in (-10.0, -6.0, -2.0, 2.0, 6.0, 10.0):
+        append_window_module(groups, (x, -4.0, levels[2]), 1.38, 1.45, "Y", -1.0)
+    for z in levels:
+        for x in (-10.5, -7.0, 7.0, 10.5):
+            append_window_module(groups, (x, 3.0, z), 1.38, 1.45, "Y", 1.0)
+
+    for z in levels:
+        side_positions = SIDE_WINDOW_Y if z != levels[0] else tuple(
+            y for y in SIDE_WINDOW_Y if y not in SIDE_DOOR_Y
+        )
         for x, outward in ((-13.0, -1.0), (13.0, 1.0)):
-            for y in (-3.0, 0.0):
-                append_window_module(
-                    groups, (x, y, z), 1.34, 1.45, "X", outward,
-                    inset=(z == levels[0] and y == 0.0),
-                )
+            for y in side_positions:
+                append_window_module(groups, (x, y, z), 0.72, 1.45, "X", outward)
 
     specs = (
         ("recess", "Lequn_Window_Recesses", "deep_blue", None),
-        ("frame", "Lequn_Window_Frames", "warm_beige", 0.015),
+        ("frame", "Lequn_Window_Frames", "warm_beige", None),
         ("glass", "Lequn_Window_Glass", "glass_cyan", None),
         ("mullion", "Lequn_Window_Mullions", "roof_blue", None),
     )
@@ -279,8 +321,9 @@ def build_doors(
     groups = {key: ([], []) for key in ("panel", "glass", "frame", "hardware")}
     for x, handle_sign in ((-0.72, 1.0), (0.72, -1.0)):
         append_door_module(groups, (x, -5.93, 1.25), 1.28, 2.5, "Y", -1.0, handle_sign)
-    append_door_module(groups, (-12.93, 0.9, 1.15), 1.65, 2.3, "X", -1.0)
-    append_door_module(groups, (12.93, 0.9, 1.15), 1.65, 2.3, "X", 1.0)
+    for door_y in SIDE_DOOR_Y:
+        append_door_module(groups, (-12.93, door_y, 1.175), 0.88, 2.35, "X", -1.0)
+        append_door_module(groups, (12.93, door_y, 1.175), 0.88, 2.35, "X", 1.0)
     specs = (
         ("panel", "Lequn_Door_Panels", "roof_blue", None),
         ("glass", "Lequn_Door_Glass", "glass_cyan", None),
@@ -289,6 +332,23 @@ def build_doors(
     )
     for key, name, material, bevel in specs:
         create_mesh_object(collection, root, name, *groups[key], materials[material], bevel_width=bevel)
+
+
+def build_side_door_awnings(
+    collection: bpy.types.Collection,
+    root: bpy.types.Object,
+    material: bpy.types.Material,
+) -> None:
+    vertices: list[tuple[float, float, float]] = []
+    faces: list[tuple[int, ...]] = []
+    for outward_sign in (-1.0, 1.0):
+        for door_y in SIDE_DOOR_Y:
+            phase1.append_box(
+                vertices, faces,
+                (outward_sign * 13.05, door_y, 2.72),
+                (0.50, 1.22, 0.12),
+            )
+    create_mesh_object(collection, root, "Lequn_Side_Door_Awnings", vertices, faces, material, bevel_width=0.018)
 
 
 def build_conservatory(
@@ -345,9 +405,9 @@ def build_foundation_and_roof_rhythm(
     vertices: list[tuple[float, float, float]] = []
     faces: list[tuple[int, ...]] = []
     for center, size in (
-        ((0.0, -1.0, 0.34), (16.0, 8.0, 0.68)),
-        ((-10.5, -1.0, 0.34), (5.0, 8.0, 0.68)),
-        ((10.5, -1.0, 0.34), (5.0, 8.0, 0.68)),
+        ((0.0, -0.5, 0.34), (26.0, 7.0, 0.68)),
+        ((-7.75, -4.9, 0.34), (10.5, 2.2, 0.68)),
+        ((7.75, -4.9, 0.34), (10.5, 2.2, 0.68)),
     ):
         phase1.append_box(vertices, faces, center, size)
     create_mesh_object(
@@ -355,20 +415,20 @@ def build_foundation_and_roof_rhythm(
     )
 
     vertices, faces = [], []
-    main_angle = atan(3.55 / 4.25)
-    for y in (-4.0, -2.6, -1.35, -0.65, 0.6, 2.0):
-        z = 15.0 - abs(y + 1.0) * (3.55 / 4.25) - 0.025
-        angle = main_angle if y < -1.0 else -main_angle
-        append_oriented_box(vertices, faces, (0.0, y, z), (16.1, 0.11, 0.045), (angle, 0.0, 0.0))
-    phase1.append_box(vertices, faces, (0.0, -1.0, 14.91), (16.1, 0.12, 0.12))
-    wing_angle = atan(1.8 / 2.5)
-    for center_x in (-10.5, 10.5):
-        for offset in (-1.65, -0.65, 0.65, 1.65):
+    main_angle = atan(3.55 / 13.25)
+    for x in (-10.5, -7.0, -3.5, 3.5, 7.0, 10.5):
+        z = 15.0 - abs(x) * (3.55 / 13.25) - 0.025
+        angle = -main_angle if x < 0.0 else main_angle
+        append_oriented_box(vertices, faces, (x, -0.5, z), (0.11, 7.4, 0.045), (0.0, angle, 0.0))
+    phase1.append_box(vertices, faces, (0.0, -0.5, 14.91), (0.12, 7.4, 0.12))
+    wing_angle = atan(1.8 / 5.4)
+    for center_x in (-7.75, 7.75):
+        for offset in (-3.6, 0.0, 3.6):
             x = center_x + offset
-            z = 9.45 - abs(offset) * (1.8 / 2.5) - 0.025
-            angle = -wing_angle if offset < 0 else wing_angle
-            append_oriented_box(vertices, faces, (x, -1.0, z), (0.1, 7.65, 0.045), (0.0, angle, 0.0))
-        phase1.append_box(vertices, faces, (center_x, -1.0, 9.37), (0.12, 7.65, 0.12))
+            z = 9.45 - abs(offset) * (1.8 / 5.4) - 0.025
+            angle = -wing_angle if offset < 0.0 else wing_angle if offset > 0.0 else 0.0
+            append_oriented_box(vertices, faces, (x, -4.9, z), (0.1, 2.35, 0.045), (0.0, angle, 0.0))
+        phase1.append_box(vertices, faces, (center_x, -4.9, 9.37), (0.12, 2.35, 0.12))
     create_mesh_object(collection, root, "Lequn_Roof_Rhythm", vertices, faces, materials["deep_blue"])
 
 
@@ -424,7 +484,7 @@ def configure_preview_rig() -> dict[str, bpy.types.Object]:
     specs = {
         "front": ((0.0, -35.0, 8.0), (0.0, -0.5, 6.7), 21.0),
         "45deg": ((28.0, -31.0, 22.0), (0.0, -0.5, 6.2), 27.0),
-        "left": ((-35.0, 0.0, 8.0), (0.0, -0.5, 6.7), 21.0),
+        "left": ((-35.0, 0.0, 7.5), (0.0, 0.0, 7.5), 23.0),
         "rear_45deg": ((-28.0, 31.0, 22.0), (0.0, 0.4, 6.2), 27.0),
         "top": ((0.0, 0.0, 45.0), (0.0, 0.0, 0.0), 30.0),
     }
@@ -480,8 +540,10 @@ def build_phase_two() -> dict[str, bpy.types.Object]:
     }
 
     rebuild_entrance_with_door_aperture(bpy.data.objects["Lequn_Entrance_Block"])
-    rebuild_wing_with_side_door_aperture(bpy.data.objects["Lequn_LeftWing"], -1.0)
-    rebuild_wing_with_side_door_aperture(bpy.data.objects["Lequn_RightWing"], 1.0)
+    rebuild_main_body_with_side_door_apertures(bpy.data.objects["Lequn_MainBody"])
+    rebuild_front_wing(bpy.data.objects["Lequn_LeftWing"], -1.0)
+    rebuild_front_wing(bpy.data.objects["Lequn_RightWing"], 1.0)
+    rebuild_roofs()
     for name in ("Lequn_MainBody", "Lequn_LeftWing", "Lequn_RightWing"):
         replace_material(bpy.data.objects[name], materials["wall_cream"], 0.05)
     replace_material(bpy.data.objects["Lequn_Entrance_Block"], materials["warm_beige"], 0.035, bevel_segments=1)
@@ -492,6 +554,7 @@ def build_phase_two() -> dict[str, bpy.types.Object]:
     build_foundation_and_roof_rhythm(collection, root, materials)
     build_windows(collection, root, materials)
     build_doors(collection, root, materials)
+    build_side_door_awnings(collection, root, materials["roof_blue"])
     build_conservatory(collection, root, materials)
     build_shrubs(collection, root, materials["shrub_green"])
 
@@ -500,6 +563,7 @@ def build_phase_two() -> dict[str, bpy.types.Object]:
     root["front_direction"] = "-Y"
     root["floor_levels_m"] = (1.8, 5.1, 8.4)
     root["locked_bounds_m"] = (-13.0, -6.0, 0.0, 13.0, 6.0, 15.0)
+    root["geometry_revision"] = "phase2_1_true_side_elevation"
 
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"

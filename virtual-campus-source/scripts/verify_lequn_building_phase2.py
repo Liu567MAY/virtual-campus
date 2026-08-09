@@ -33,7 +33,7 @@ REQUIRED_OBJECTS = {
     "Lequn_Window_Mullions", "Lequn_Door_Panels", "Lequn_Door_Glass",
     "Lequn_Door_Frames", "Lequn_Door_Hardware", "Lequn_Conservatory_Body",
     "Lequn_Conservatory_Frame", "Lequn_Conservatory_Glass", "Lequn_Ground_Base",
-    "Lequn_Scale_Shrubs",
+    "Lequn_Scale_Shrubs", "Lequn_Side_Door_Awnings",
 }
 MATERIAL_SPECS = {
     "Lequn_Wall_Cream": ("#F3E6CF", 0.82),
@@ -63,6 +63,7 @@ EXPECTED_MATERIALS = {
     "Lequn_Door_Glass": "Lequn_Glass_Cyan",
     "Lequn_Door_Frames": "Lequn_Roof_Deep_Blue",
     "Lequn_Door_Hardware": "Lequn_Warm_Beige",
+    "Lequn_Side_Door_Awnings": "Lequn_Roof_Blue",
     "Lequn_Conservatory_Body": "Lequn_Foundation",
     "Lequn_Conservatory_Frame": "Lequn_Roof_Blue",
     "Lequn_Conservatory_Glass": "Lequn_Glass_Cyan",
@@ -74,8 +75,8 @@ EXPECTED_BEVELS = {
     "Lequn_LeftWing": 0.05, "Lequn_RightWing": 0.05,
     "Lequn_Roof_Main": 0.04, "Lequn_Roof_LeftWing": 0.04,
     "Lequn_Roof_RightWing": 0.04, "Lequn_Foundation_Trim": 0.025,
-    "Lequn_Window_Frames": 0.015,
     "Lequn_Door_Frames": 0.015,
+    "Lequn_Side_Door_Awnings": 0.018,
     "Lequn_Conservatory_Body": 0.025, "Lequn_Conservatory_Frame": 0.018,
     "Lequn_Ground_Base": 0.04,
 }
@@ -157,6 +158,68 @@ def component_centers(obj: bpy.types.Object) -> list[tuple[float, float, float]]
     return centers
 
 
+def side_elevation_violations() -> list[str]:
+    """Return every structural reason the asset cannot read as a true long X-side elevation."""
+    violations = []
+    main_body = bpy.data.objects.get("Lequn_MainBody")
+    main_roof = bpy.data.objects.get("Lequn_Roof_Main")
+    recesses = bpy.data.objects.get("Lequn_Window_Recesses")
+    door_panels = bpy.data.objects.get("Lequn_Door_Panels")
+    awnings = bpy.data.objects.get("Lequn_Side_Door_Awnings")
+
+    if main_body is None:
+        violations.append("missing main body")
+    else:
+        bounds = world_bounds(main_body)
+        if bounds[0] > -12.95 or bounds[3] < 12.95 or bounds[4] - bounds[1] < 6.5 or bounds[5] < 11.0:
+            violations.append(f"outer X sides are not continuous three-storey main facades: {bounds}")
+
+    if main_roof is None:
+        violations.append("missing main roof")
+    else:
+        points = world_points(main_roof)
+        peak_z = max(point.z for point in points)
+        ridge = [point for point in points if abs(point.z - peak_z) <= 0.01]
+        ridge_x_span = max(point.x for point in ridge) - min(point.x for point in ridge)
+        ridge_y_span = max(point.y for point in ridge) - min(point.y for point in ridge)
+        if ridge_y_span < 6.0 or ridge_x_span > 0.1:
+            violations.append(
+                f"main roof ridge must run along Y, got X span {ridge_x_span:.2f}m and Y span {ridge_y_span:.2f}m"
+            )
+
+    if recesses is None:
+        violations.append("missing window recesses")
+    else:
+        centers = component_centers(recesses)
+        for side in (-1.0, 1.0):
+            counts = {
+                level: sum(
+                    1 for x, _y, z in centers
+                    if side * x > 12.5 and abs(z - level) <= 0.05
+                )
+                for level in (1.8, 5.1, 8.4)
+            }
+            if counts != {1.8: 4, 5.1: 6, 8.4: 6}:
+                violations.append(f"X side {int(side):+d} needs 4/6/6 long-facade windows, got {counts}")
+
+    if door_panels is None:
+        violations.append("missing door panels")
+    else:
+        centers = component_centers(door_panels)
+        for side in (-1.0, 1.0):
+            count = sum(1 for x, _y, _z in centers if side * x > 12.5)
+            if count != 2:
+                violations.append(f"X side {int(side):+d} needs two ground-floor side doors, got {count}")
+
+    if awnings is None:
+        violations.append("missing mirrored blue side-door awnings")
+    else:
+        centers = component_centers(awnings)
+        if len(centers) != 4 or not has_x_mirrored_geometry(awnings):
+            violations.append(f"side-door awnings must be four X-mirrored modules, got {len(centers)}")
+    return violations
+
+
 def front_door_aperture_is_open(obj: bpy.types.Object) -> bool:
     front_y = world_bounds(obj)[1]
     for polygon in obj.data.polygons:
@@ -172,14 +235,15 @@ def front_door_aperture_is_open(obj: bpy.types.Object) -> bool:
 
 def side_door_aperture_is_open(obj: bpy.types.Object, outward_sign: float) -> bool:
     outer_x = world_bounds(obj)[0 if outward_sign < 0.0 else 3]
-    for polygon in obj.data.polygons:
-        points = [obj.matrix_world @ obj.data.vertices[index].co for index in polygon.vertices]
-        if not all(abs(point.x - outer_x) <= 0.001 for point in points):
-            continue
-        y_min, y_max = min(point.y for point in points), max(point.y for point in points)
-        z_min, z_max = min(point.z for point in points), max(point.z for point in points)
-        if y_max > 0.10 and y_min < 1.70 and z_max > 0.15 and z_min < 2.20:
-            return False
+    for door_y in (-2.10, 1.35):
+        for polygon in obj.data.polygons:
+            points = [obj.matrix_world @ obj.data.vertices[index].co for index in polygon.vertices]
+            if not all(abs(point.x - outer_x) <= 0.001 for point in points):
+                continue
+            y_min, y_max = min(point.y for point in points), max(point.y for point in points)
+            z_min, z_max = min(point.z for point in points), max(point.z for point in points)
+            if y_max > door_y - 0.42 and y_min < door_y + 0.42 and z_max > 0.15 and z_min < 2.20:
+                return False
     return True
 
 
@@ -232,6 +296,8 @@ def png_dimensions(path: Path) -> tuple[int, int]:
 def main() -> None:
     collection = bpy.data.collections.get(ASSET_COLLECTION)
     require(collection is not None, f"{ASSET_COLLECTION} collection is missing")
+    side_violations = side_elevation_violations()
+    require(not side_violations, "side elevation rejected: " + "; ".join(side_violations))
     actual_names = {obj.name for obj in collection.objects}
     require(actual_names == REQUIRED_OBJECTS, f"unexpected asset object set: {sorted(actual_names)}")
     require(not any("Placeholder" in name for name in actual_names), "Phase 2 must not retain graybox placeholders")
@@ -241,6 +307,8 @@ def main() -> None:
     require(root.get("lequn_phase") == 2, "Lequn_Root must declare Phase 2")
     require(root.get("spatial_source") == "create_lequn_building_phase1.py", "Phase 2 must declare its Phase 1 source")
     require(root.get("front_direction") == "-Y", "front direction must remain -Y")
+    require(root.get("geometry_revision") == "phase2_1_true_side_elevation",
+            "Phase 2 must declare the corrected true-side-elevation geometry")
     asset_objects = list(collection.objects)
     mesh_objects = [obj for obj in asset_objects if obj.type == "MESH"]
     require(len(mesh_objects) == len(REQUIRED_OBJECTS) - 1, "every asset object except Lequn_Root must be a mesh")
@@ -262,17 +330,23 @@ def main() -> None:
     main_roof = bpy.data.objects["Lequn_Roof_Main"]
     left_roof = bpy.data.objects["Lequn_Roof_LeftWing"]
     right_roof = bpy.data.objects["Lequn_Roof_RightWing"]
-    require(world_bounds(main_body) == (-8.0, -5.0, 0.0, 8.0, 3.0, 11.2), "main body position or size changed")
-    require(world_bounds(left_wing) == (-13.0, -5.0, 0.0, -8.0, 3.0, 7.4), "left wing position or size changed")
-    require(world_bounds(right_wing) == (8.0, -5.0, 0.0, 13.0, 3.0, 7.4), "right wing position or size changed")
+    require(world_bounds(main_body) == (-13.0, -4.0, 0.0, 13.0, 3.0, 11.2),
+            "main body must form the continuous three-storey X-side facades")
+    require(world_bounds(left_wing) == (-13.0, -6.0, 0.0, -2.5, -3.8, 7.4),
+            "left low wing must remain at the -Y front")
+    require(world_bounds(right_wing) == (2.5, -6.0, 0.0, 13.0, -3.8, 7.4),
+            "right low wing must remain at the -Y front")
     require(are_x_mirrored_meshes(left_wing, right_wing), "wing meshes are not true X mirrors")
     require(are_x_mirrored_meshes(left_roof, right_roof), "independent wing roofs are not true X mirrors")
     require(left_roof.data != right_roof.data, "wing roofs must own independent meshes")
     require(math.isclose(world_bounds(main_roof)[5], 15.0, abs_tol=0.01), "main roof peak must remain 15m")
     require(world_bounds(left_roof)[5] < world_bounds(main_roof)[5], "wing roofs must stay below the main roof")
-    require(world_bounds(main_roof) == (-8.25, -5.25, 11.0, 8.25, 3.25, 15.0), "main roof position changed")
-    require(world_bounds(left_roof) == (-13.0, -5.0, 7.25, -8.0, 3.0, 9.45), "left roof position changed")
-    require(world_bounds(right_roof) == (8.0, -5.0, 7.25, 13.0, 3.0, 9.45), "right roof position changed")
+    require(world_bounds(main_roof) == (-13.25, -4.25, 11.0, 13.25, 3.25, 15.0),
+            "main roof must keep its long Y ridge and side eaves")
+    require(world_bounds(left_roof) == (-13.15, -6.15, 7.25, -2.35, -3.65, 9.45),
+            "left tiered front roof position changed")
+    require(world_bounds(right_roof) == (2.35, -6.15, 7.25, 13.15, -3.65, 9.45),
+            "right tiered front roof position changed")
     require(world_bounds(entrance)[1] == -6.0 and abs(world_bounds(entrance)[0] + world_bounds(entrance)[3]) <= 0.01,
             "entrance must remain centred on the -Y front")
     require(world_bounds(entrance) == (-2.5, -6.0, 0.0, 2.5, -5.0, 4.0),
@@ -289,7 +363,7 @@ def main() -> None:
         "glass": len(component_centers(bpy.data.objects["Lequn_Window_Glass"])),
         "mullions": len(component_centers(bpy.data.objects["Lequn_Window_Mullions"])),
     }
-    require(window_counts == {"recesses": 42, "frames": 168, "glass": 42, "mullions": 84},
+    require(window_counts == {"recesses": 62, "frames": 248, "glass": 62, "mullions": 124},
             f"window module counts changed: {window_counts}")
     floor_levels = sorted({round(center[2], 2) for center in component_centers(bpy.data.objects["Lequn_Window_Recesses"])})
     require(floor_levels == [1.8, 5.1, 8.4], f"window floors changed: {floor_levels}")
@@ -297,10 +371,10 @@ def main() -> None:
             "window floor spacing changed")
     require(has_x_mirrored_geometry(bpy.data.objects["Lequn_Window_Recesses"]), "window positions must be X mirrored")
     window_bounds = {
-        "Lequn_Window_Recesses": (-13.05, -5.05, 1.075, 13.05, 3.05, 9.125),
-        "Lequn_Window_Frames": (-13.115, -5.115, 1.075, 13.115, 3.115, 9.125),
-        "Lequn_Window_Glass": (-13.068, -5.068, 1.185, 13.068, 3.068, 9.015),
-        "Lequn_Window_Mullions": (-13.115, -5.125, 1.195, 13.115, 3.125, 9.005),
+        "Lequn_Window_Recesses": (-13.05, -6.05, 1.075, 13.05, 3.05, 9.125),
+        "Lequn_Window_Frames": (-13.115, -6.115, 1.075, 13.115, 3.115, 9.125),
+        "Lequn_Window_Glass": (-13.068, -6.068, 1.185, 13.068, 3.068, 9.015),
+        "Lequn_Window_Mullions": (-13.115, -6.125, 1.195, 13.115, 3.125, 9.005),
     }
     for name, expected in window_bounds.items():
         obj = bpy.data.objects[name]
@@ -315,14 +389,14 @@ def main() -> None:
         "frames": len(component_centers(bpy.data.objects["Lequn_Door_Frames"])),
         "hardware": len(component_centers(bpy.data.objects["Lequn_Door_Hardware"])),
     }
-    require(door_counts == {"panels": 4, "glass": 4, "frames": 16, "hardware": 4},
+    require(door_counts == {"panels": 6, "glass": 6, "frames": 24, "hardware": 6},
             f"door module counts changed: {door_counts}")
     require(has_x_mirrored_geometry(bpy.data.objects["Lequn_Door_Panels"]), "doors must remain X mirrored")
     door_bounds = {
-        "Lequn_Door_Panels": (-12.98, -5.96, 0.0, 12.98, 1.725, 2.5),
-        "Lequn_Door_Glass": (-12.99, -5.983, 1.046, 12.99, 1.595, 2.263),
-        "Lequn_Door_Frames": (-13.0, -6.015, 0.0, 13.0, 1.725, 2.5),
-        "Lequn_Door_Hardware": (-13.0, -6.035, 0.89, 13.0, 1.397, 1.15),
+        "Lequn_Door_Panels": (-12.98, -5.96, 0.0, 12.98, 1.79, 2.5),
+        "Lequn_Door_Glass": (-12.99, -5.983, 1.069, 12.99, 1.66, 2.263),
+        "Lequn_Door_Frames": (-13.0, -6.015, 0.0, 13.0, 1.79, 2.5),
+        "Lequn_Door_Hardware": (-13.0, -6.035, 0.915, 13.0, 1.631, 1.15),
     }
     for name, expected in door_bounds.items():
         obj = bpy.data.objects[name]
@@ -332,12 +406,13 @@ def main() -> None:
                 f"{name} no longer aligns with the locked door openings: {actual}")
     require(front_door_aperture_is_open(entrance),
             "front entrance must have a real aperture so the blue double-door panels remain visible")
-    require(side_door_aperture_is_open(left_wing, -1.0), "left wing must have a real side-door aperture")
-    require(side_door_aperture_is_open(right_wing, 1.0), "right wing must have a real side-door aperture")
-    for side in (-1.0, 1.0):
-        window_depth, door_depth = side_window_door_depths(side)
-        require(window_depth + 0.004 <= door_depth,
-                f"side window and door must be depth-partitioned without intersection: {window_depth:.3f}, {door_depth:.3f}")
+    require(side_door_aperture_is_open(main_body, -1.0), "left main facade must have two real side-door apertures")
+    require(side_door_aperture_is_open(main_body, 1.0), "right main facade must have two real side-door apertures")
+    awnings = bpy.data.objects["Lequn_Side_Door_Awnings"]
+    require(len(component_centers(awnings)) == 4 and has_x_mirrored_geometry(awnings),
+            "side doors need four actual X-mirrored blue awnings")
+    require(world_bounds(awnings) == (-13.3, -2.71, 2.66, 13.3, 1.96, 2.78),
+            f"side-door awnings no longer cover both door pairs: {world_bounds(awnings)}")
 
     conservatory_objects = [bpy.data.objects[name] for name in (
         "Lequn_Conservatory_Body", "Lequn_Conservatory_Frame", "Lequn_Conservatory_Glass")]
@@ -353,8 +428,8 @@ def main() -> None:
     building_names = REQUIRED_OBJECTS - {"Lequn_Root", "Lequn_Ground_Base", "Lequn_Scale_Shrubs"}
     building_bounds = bounds_for([bpy.data.objects[name] for name in building_names])
     require(all(abs(actual - expected) <= tolerance for actual, expected, tolerance in zip(
-        building_bounds, (-13.0, -6.0, 0.0, 13.0, 6.0, 15.0),
-        (0.12, 0.08, 0.01, 0.12, 0.01, 0.01))),
+        building_bounds, (-13.3, -6.15, 0.0, 13.3, 6.0, 15.0),
+        (0.01, 0.01, 0.01, 0.01, 0.01, 0.01))),
         f"building bounds must remain approximately 26x12x15m: {building_bounds}")
 
     actual_materials = set(bpy.data.materials.keys())
@@ -427,6 +502,8 @@ def main() -> None:
             "45-degree camera must face the asset from front-right")
     require(left_camera.location.x < 0.0 and abs(left_camera.location.y) < 0.01 and camera_faces(left_camera, target, 0.98),
             "left camera must face the asset from -X")
+    require(left_camera.data.type == "ORTHO" and left_camera.data.ortho_scale >= 22.5,
+            "left camera must leave visible margin around the complete long roof and side elevation")
     require(rear_camera.location.x < 0.0 and rear_camera.location.y > 0.0 and camera_faces(rear_camera, target, 0.95),
             "rear 45-degree camera must face the asset from rear-left")
     require(top_camera.location.z >= 40.0 and camera_faces(top_camera, Vector((0.0, 0.0, 0.0)), 0.99),
