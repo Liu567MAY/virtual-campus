@@ -23,6 +23,9 @@ PREVIEW_PATHS = {
     "45deg": PREVIEW_DIR / "campus_gate_phase3_45deg.png",
 }
 PREVIEW_TIMESTAMP_KEY = "CampusGate_Phase3_Preview_Generated_At"
+ASSET_SIGNATURE_KEY = "phase3_asset_scene_signature"
+ASSET_SIGNATURE_VERSION_KEY = "phase3_asset_scene_signature_version"
+ASSET_SIGNATURE_VERSION = 1
 SCHOOL_NAME = "南京工业职业技术大学"
 DIRECTION_LABELS = ("教学楼", "图书馆", "食堂")
 FONT_CANDIDATES = (
@@ -230,6 +233,123 @@ def locked_gate_signature() -> dict[str, object]:
     if missing:
         raise RuntimeError(f"Phase 2 locked objects are missing: {missing}")
     return {name: object_signature(bpy.data.objects[name]) for name in LOCKED_OBJECT_NAMES}
+
+
+def signature_socket_value(value: object) -> object:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return signature_round(value)
+    if isinstance(value, str):
+        return value
+    try:
+        return [signature_round(component) for component in value]
+    except TypeError:
+        return str(value)
+
+
+def asset_material_signature(item: bpy.types.Material) -> dict[str, object]:
+    result: dict[str, object] = {
+        "name": item.name,
+        "diffuse_color": [signature_round(component) for component in item.diffuse_color],
+        "surface_render_method": getattr(item, "surface_render_method", None),
+        "use_nodes": bool(item.use_nodes),
+    }
+    if not item.use_nodes or item.node_tree is None:
+        result["principled"] = None
+        result["image_textures"] = []
+        return result
+    principled = item.node_tree.nodes.get("Principled BSDF")
+    input_names = (
+        "Base Color",
+        "Metallic",
+        "Roughness",
+        "IOR",
+        "Alpha",
+        "Transmission Weight",
+        "Emission Color",
+        "Emission Strength",
+    )
+    result["principled"] = (
+        {
+            name: signature_socket_value(principled.inputs[name].default_value)
+            for name in input_names
+            if principled.inputs.get(name) is not None
+        }
+        if principled is not None
+        else None
+    )
+    result["image_textures"] = sorted(
+        [node.name, node.image.name if node.image is not None else None]
+        for node in item.node_tree.nodes
+        if node.type == "TEX_IMAGE"
+    )
+    return result
+
+
+def asset_scene_signature(objects: list[bpy.types.Object]) -> str:
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    object_payload: list[dict[str, object]] = []
+    used_materials: dict[str, bpy.types.Material] = {}
+    for obj in sorted(objects, key=lambda item: item.name):
+        slot_names = [
+            slot.material.name if slot.material is not None else None
+            for slot in obj.material_slots
+        ]
+        for slot in obj.material_slots:
+            if slot.material is not None:
+                used_materials[slot.material.name] = slot.material
+        evaluated = obj.evaluated_get(depsgraph)
+        mesh = evaluated.to_mesh()
+        try:
+            mesh.calc_loop_triangles()
+            evaluated_mesh_payload = {
+                "vertices": [
+                    [signature_round(component) for component in evaluated.matrix_world @ vertex.co]
+                    for vertex in mesh.vertices
+                ],
+                "triangles": [list(triangle.vertices) for triangle in mesh.loop_triangles],
+            }
+            object_payload.append(
+                {
+                    "name": obj.name,
+                    "parent": obj.parent.name if obj.parent else None,
+                    "location": [signature_round(value) for value in obj.location],
+                    "rotation": [signature_round(value) for value in obj.rotation_euler],
+                    "scale": [signature_round(value) for value in obj.scale],
+                    "matrix_world": [
+                        signature_round(value) for row in obj.matrix_world for value in row
+                    ],
+                    "evaluated_vertices": len(mesh.vertices),
+                    "evaluated_polygons": len(mesh.polygons),
+                    "evaluated_triangles": len(mesh.loop_triangles),
+                    "evaluated_mesh_sha256": hashlib.sha256(
+                        json.dumps(
+                            evaluated_mesh_payload, separators=(",", ":"), sort_keys=True
+                        ).encode("utf-8")
+                    ).hexdigest(),
+                    "material_slots": slot_names,
+                    "face_material_indices": [
+                        polygon.material_index for polygon in mesh.polygons
+                    ],
+                }
+            )
+        finally:
+            evaluated.to_mesh_clear()
+    payload = {
+        "version": ASSET_SIGNATURE_VERSION,
+        "objects": object_payload,
+        "materials": [
+            asset_material_signature(used_materials[name]) for name in sorted(used_materials)
+        ],
+    }
+    return hashlib.sha256(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode(
+            "utf-8"
+        )
+    ).hexdigest()
 
 
 def open_phase2_scene() -> None:
@@ -863,6 +983,7 @@ def configure_presentation() -> None:
     sun_data.energy = 2.4
     sun_data.color = (1.0, 0.78, 0.54)
     sun_data.angle = math.radians(18.0)
+    sun_data.use_shadow = True
     sun = bpy.data.objects.new("CampusGate_Phase3_Key_Sun", sun_data)
     presentation.objects.link(sun)
     sun.rotation_euler = (math.radians(28.0), math.radians(-22.0), math.radians(-32.0))
@@ -872,6 +993,7 @@ def configure_presentation() -> None:
     area_data.color = (0.68, 0.82, 1.0)
     area_data.shape = "DISK"
     area_data.size = 7.0
+    area_data.use_shadow = True
     area = bpy.data.objects.new("CampusGate_Phase3_Fill_Area", area_data)
     presentation.objects.link(area)
     area.location = (7.0, -5.0, 10.0)
@@ -1054,23 +1176,40 @@ def glb_triangle_count(document: dict[str, object], binary: bytes) -> int:
             indices = accessor_values(document, binary, primitive["indices"])
             if len(indices) % 3:
                 raise RuntimeError("GLB export triangle indices are incomplete")
-            position_index = primitive.get("attributes", {}).get("POSITION")
+            attributes = primitive.get("attributes")
+            if not isinstance(attributes, dict):
+                raise RuntimeError("GLB export primitive is missing vertex attributes")
+            position_index = attributes.get("POSITION")
             if not isinstance(position_index, int) or not 0 <= position_index < len(accessors):
                 raise RuntimeError("GLB export primitive is missing POSITION data")
             if min(indices) < 0 or max(indices) >= accessors[position_index]["count"]:
                 raise RuntimeError("GLB export index payload exceeds POSITION data")
+            normal_index = attributes.get("NORMAL")
+            if not isinstance(normal_index, int) or not 0 <= normal_index < len(accessors):
+                raise RuntimeError("GLB export primitive is missing NORMAL data")
+            normal_accessor = accessors[normal_index]
+            if (
+                normal_accessor.get("type") != "VEC3"
+                or normal_accessor.get("componentType") != 5126
+                or normal_accessor.get("count") != accessors[position_index]["count"]
+            ):
+                raise RuntimeError("GLB export primitive NORMAL data is invalid")
             total += len(indices) // 3
     return total
 
 
 def export_asset_glb() -> dict[str, object]:
     asset = bpy.data.collections["CampusGate_Asset"]
+    root = bpy.data.objects["Gate_Root"]
     meshes = sorted((obj for obj in asset.all_objects if obj.type == "MESH"), key=lambda obj: obj.name)
     for obj in bpy.context.view_layer.objects:
         obj.select_set(False)
+    root.select_set(True)
     for obj in meshes:
         obj.select_set(True)
-    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.context.view_layer.objects.active = root
+    if GLB_PATH.exists():
+        GLB_PATH.unlink()
     result = bpy.ops.export_scene.gltf(
         filepath=str(GLB_PATH),
         export_format="GLB",
@@ -1089,9 +1228,11 @@ def export_asset_glb() -> dict[str, object]:
     document, byte_count, binary = read_glb(GLB_PATH)
     nodes = document.get("nodes", [])
     node_names = {node.get("name") for node in nodes}
-    expected_node_names = {obj.name for obj in meshes}
+    expected_node_names = {obj.name for obj in meshes} | {root.name}
     mesh_nodes = [node for node in nodes if "mesh" in node]
-    if node_names != expected_node_names or len(mesh_nodes) != len(expected_node_names):
+    if node_names != expected_node_names or {node.get("name") for node in mesh_nodes} != {
+        obj.name for obj in meshes
+    }:
         raise RuntimeError("GLB export mesh-node set differs from selected CampusGate_Asset meshes")
     referenced_meshes = {node.get("mesh") for node in mesh_nodes}
     if referenced_meshes != set(range(len(document.get("meshes", [])))):
@@ -1099,6 +1240,13 @@ def export_asset_glb() -> dict[str, object]:
     school_node = next(node for node in document["nodes"] if node.get("name") == "Gate_School_Name_Text")
     if school_node.get("extras", {}).get("display_text") != SCHOOL_NAME:
         raise RuntimeError("GLB export lost exact UTF-8 school-name extras")
+    root_node = next(node for node in document["nodes"] if node.get("name") == root.name)
+    root_extras = root_node.get("extras", {})
+    if (
+        root_extras.get(ASSET_SIGNATURE_KEY) != root.get(ASSET_SIGNATURE_KEY)
+        or root_extras.get(ASSET_SIGNATURE_VERSION_KEY) != ASSET_SIGNATURE_VERSION
+    ):
+        raise RuntimeError("GLB export lost the deterministic Phase 3 asset-scene signature")
     materials_by_name = {
         item.get("name"): index
         for index, item in enumerate(document.get("materials", []))
@@ -1160,15 +1308,19 @@ def main() -> None:
     triangle_count = evaluated_triangle_count(asset_meshes)
     triangle_breakdown = {obj.name: evaluated_triangle_count([obj]) for obj in asset_meshes}
     print("PHASE3_TRIANGLE_BREAKDOWN " + json.dumps(triangle_breakdown, sort_keys=True))
-    if not 10_000 <= triangle_count <= 17_700:
+    if not 10_000 <= triangle_count <= 18_000:
         raise RuntimeError(
-            f"Phase 3 evaluated triangle target is 10000-17700, got {triangle_count}"
+            f"Phase 3 evaluated triangle target is 10000-18000, got {triangle_count}"
         )
 
+    root = bpy.data.objects["Gate_Root"]
+    scene_signature = asset_scene_signature(asset_meshes)
+    root[ASSET_SIGNATURE_KEY] = scene_signature
+    root[ASSET_SIGNATURE_VERSION_KEY] = ASSET_SIGNATURE_VERSION
     render_previews()
     bpy.ops.wm.save_as_mainfile(filepath=str(PHASE3_PATH))
     glb = export_asset_glb()
-    if glb["triangles"] != triangle_count or not 10_000 <= glb["triangles"] <= 17_700:
+    if glb["triangles"] != triangle_count or not 10_000 <= glb["triangles"] <= 18_000:
         raise RuntimeError(
             f"GLB triangle count mismatch/out of target: evaluated={triangle_count}, glb={glb['triangles']}"
         )
@@ -1181,6 +1333,7 @@ def main() -> None:
                 "booth_shadow": booth_shadow.name,
                 "environment_objects": [obj.name for obj in environment],
                 "locked_signature_equal": True,
+                "asset_scene_signature": scene_signature,
                 "evaluated_triangles": triangle_count,
                 "glb": glb,
                 "previews": {label: str(path) for label, path in PREVIEW_PATHS.items()},

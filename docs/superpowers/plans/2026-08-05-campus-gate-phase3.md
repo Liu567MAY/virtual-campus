@@ -76,7 +76,7 @@ It must reject any `FONT` object, animation, camera/light inside `CampusGate_Ass
 Run from `virtual-campus-source`:
 
 ```powershell
-& 'F:\Blender\blender.exe' --background blend/Campus_Gate_Phase2.blend --python scripts/verify_campus_gate_phase3.py --python-exit-code 1
+& 'F:\Blender\blender.exe' --background blend/Campus_Gate_Phase2.blend --python-exit-code 1 --python scripts/verify_campus_gate_phase3.py
 ```
 
 Expected: non-zero exit because Phase 3 identity/environment objects, previews, and GLB do not exist.
@@ -90,7 +90,7 @@ Use a separate `CampusGate_Presentation` collection for warm Sun/Area lights. Co
 - [ ] **Step 4: Generate Phase 3, previews, and GLB**
 
 ```powershell
-& 'F:\Blender\blender.exe' --background --python scripts/finalize_campus_gate_phase3.py --python-exit-code 1
+& 'F:\Blender\blender.exe' --background --python-exit-code 1 --python scripts/finalize_campus_gate_phase3.py
 ```
 
 Expected: Phase 3 `.blend`, two non-empty PNGs, and `Campus_Gate_Module.glb` are created. The finalizer reports locked signature equality, triangle count, GLB node/mesh/material counts, and output paths.
@@ -98,7 +98,7 @@ Expected: Phase 3 `.blend`, two non-empty PNGs, and `Campus_Gate_Module.glb` are
 - [ ] **Step 5: Establish GREEN with the read-only verifier**
 
 ```powershell
-& 'F:\Blender\blender.exe' --background blend/Campus_Gate_Phase3.blend --python scripts/verify_campus_gate_phase3.py --python-exit-code 1
+& 'F:\Blender\blender.exe' --background blend/Campus_Gate_Phase3.blend --python-exit-code 1 --python scripts/verify_campus_gate_phase3.py
 ```
 
 Expected: `CAMPUS_GATE_PHASE3_VERIFIED` reports exact locked gate bounds/ranges, readable identity meshes, required environment components, two previews, valid GLB content, no exported cameras/lights/fonts/animations, and 10,000-18,000 triangles.

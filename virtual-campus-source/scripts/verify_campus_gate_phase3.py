@@ -22,8 +22,12 @@ PREVIEW_PATHS = {
 }
 PREVIEW_TIMESTAMP_KEY = "CampusGate_Phase3_Preview_Generated_At"
 MIN_PREVIEW_BYTES = 10_000
+ASSET_SIGNATURE_KEY = "phase3_asset_scene_signature"
+ASSET_SIGNATURE_VERSION_KEY = "phase3_asset_scene_signature_version"
+ASSET_SIGNATURE_VERSION = 1
 SCHOOL_NAME = "南京工业职业技术大学"
 DIRECTION_LABELS = ("教学楼", "图书馆", "食堂")
+ALLOWED_FONT_NAMES = ("STXINGKA.TTF", "STKAITI.TTF", "simkai.ttf", "msyh.ttc")
 
 LOCKED_DIGESTS = {
     "Flower_Bed_Left": "4a89a82245cbd7fd8ca96073819ab77f88032c5bcf009fc30f57b3c23cffff08",
@@ -78,6 +82,58 @@ MATERIAL_SPECS = {
     "Gate_Glass_Cyan": ("#A7D8F0", (0.25, 0.50)),
     "Gate_School_Name_Blue": ("#315C9B", (0.65, 0.80)),
 }
+
+EXPECTED_MATERIAL_BINDINGS = {
+    "Flower_Bed_Left": ("Gate_Warm_Beige",),
+    "Flower_Bed_Right": ("Gate_Warm_Beige",),
+    "Gate_Booth_Glass": ("Gate_Glass_Cyan",),
+    "Gate_Folding_Barrier": ("Gate_Roof_Blue",),
+    "Gate_Logo_Placeholder": ("Gate_Roof_Highlight",),
+    "Gate_Metal_Details": ("Gate_Roof_Highlight",),
+    "Gate_Name_Board": ("Gate_Warm_Cream",),
+    "Gate_Pillar_Stone_Courses": ("Gate_Warm_Beige",),
+    "Gate_Roof": ("Gate_Roof_Blue",),
+    "Gate_Roof_Tile_Layers": ("Gate_Roof_Highlight",),
+    "Gate_Security_Booth": ("Gate_Warm_Cream",),
+    "Gate_Sign_Frame": ("Gate_Warm_Beige",),
+    "Gate_Sign_Panel": ("Gate_Warm_Cream",),
+    "Gate_Wood_Sign_Details": ("Gate_Warm_Wood",),
+    "Left_Pillar": ("Gate_Warm_Cream",),
+    "Right_Pillar": ("Gate_Warm_Cream",),
+    "Sign_Post": ("Gate_Warm_Wood",),
+    "Top_Beam": ("Gate_Warm_Beige",),
+    "Gate_School_Name_Text": ("Gate_School_Name_Blue",),
+    "Gate_Logo_Ring": ("Gate_Text_Cream",),
+    "Gate_Booth_Interior_Shadow": ("Gate_Interior_Shadow",),
+    "Gate_Direction_Boards": ("Gate_Warm_Wood",),
+    "Gate_Direction_Text": ("Gate_Text_Cream",),
+    "Gate_Environment_Base": ("Gate_Environment_Soil",),
+    "Gate_Brick_Pavement": ("Gate_Brick",),
+    "Gate_Brick_Lines": ("Gate_Brick_Line",),
+    "Gate_Entrance_Road": ("Gate_Road",),
+    "Gate_Environment_Bushes": (
+        "Gate_Bush_Dark",
+        "Gate_Bush_Mid",
+        "Gate_Bush_Light",
+    ),
+    "Gate_Environment_Flowers": (
+        "Gate_Bush_Dark",
+        "Gate_Flower_Pink",
+        "Gate_Text_Cream",
+        "Gate_Flower_Yellow",
+    ),
+    "Gate_Environment_Lamp_Posts": ("Gate_Lamp_Metal", "Gate_Lamp_Glow"),
+    "Gate_Environment_Bollards": ("Gate_Bollard_Cream", "Gate_Roof_Blue"),
+}
+
+WORLD_COLOR = "#F6E4C5"
+WORLD_STRENGTH = 0.48
+SUN_COLOR = (1.0, 0.78, 0.54)
+SUN_ENERGY = 2.4
+SUN_ANGLE = math.radians(18.0)
+AREA_COLOR = (0.68, 0.82, 1.0)
+AREA_ENERGY = 520.0
+AREA_SIZE = 7.0
 
 PRESENTATION_OBJECTS = {
     "CampusGate_Phase3_Camera_Front",
@@ -196,6 +252,123 @@ def signature_digest(obj: bpy.types.Object) -> str:
     ).hexdigest()
 
 
+def signature_socket_value(value: object) -> object:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return signature_round(value)
+    if isinstance(value, str):
+        return value
+    try:
+        return [signature_round(component) for component in value]
+    except TypeError:
+        return str(value)
+
+
+def asset_material_signature(item: bpy.types.Material) -> dict[str, object]:
+    result: dict[str, object] = {
+        "name": item.name,
+        "diffuse_color": [signature_round(component) for component in item.diffuse_color],
+        "surface_render_method": getattr(item, "surface_render_method", None),
+        "use_nodes": bool(item.use_nodes),
+    }
+    if not item.use_nodes or item.node_tree is None:
+        result["principled"] = None
+        result["image_textures"] = []
+        return result
+    principled = item.node_tree.nodes.get("Principled BSDF")
+    input_names = (
+        "Base Color",
+        "Metallic",
+        "Roughness",
+        "IOR",
+        "Alpha",
+        "Transmission Weight",
+        "Emission Color",
+        "Emission Strength",
+    )
+    result["principled"] = (
+        {
+            name: signature_socket_value(principled.inputs[name].default_value)
+            for name in input_names
+            if principled.inputs.get(name) is not None
+        }
+        if principled is not None
+        else None
+    )
+    result["image_textures"] = sorted(
+        [node.name, node.image.name if node.image is not None else None]
+        for node in item.node_tree.nodes
+        if node.type == "TEX_IMAGE"
+    )
+    return result
+
+
+def asset_scene_signature(objects: list[bpy.types.Object]) -> str:
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    object_payload: list[dict[str, object]] = []
+    used_materials: dict[str, bpy.types.Material] = {}
+    for obj in sorted(objects, key=lambda item: item.name):
+        slot_names = [
+            slot.material.name if slot.material is not None else None
+            for slot in obj.material_slots
+        ]
+        for slot in obj.material_slots:
+            if slot.material is not None:
+                used_materials[slot.material.name] = slot.material
+        evaluated = obj.evaluated_get(depsgraph)
+        mesh = evaluated.to_mesh()
+        try:
+            mesh.calc_loop_triangles()
+            evaluated_mesh_payload = {
+                "vertices": [
+                    [signature_round(component) for component in evaluated.matrix_world @ vertex.co]
+                    for vertex in mesh.vertices
+                ],
+                "triangles": [list(triangle.vertices) for triangle in mesh.loop_triangles],
+            }
+            object_payload.append(
+                {
+                    "name": obj.name,
+                    "parent": obj.parent.name if obj.parent else None,
+                    "location": [signature_round(value) for value in obj.location],
+                    "rotation": [signature_round(value) for value in obj.rotation_euler],
+                    "scale": [signature_round(value) for value in obj.scale],
+                    "matrix_world": [
+                        signature_round(value) for row in obj.matrix_world for value in row
+                    ],
+                    "evaluated_vertices": len(mesh.vertices),
+                    "evaluated_polygons": len(mesh.polygons),
+                    "evaluated_triangles": len(mesh.loop_triangles),
+                    "evaluated_mesh_sha256": hashlib.sha256(
+                        json.dumps(
+                            evaluated_mesh_payload, separators=(",", ":"), sort_keys=True
+                        ).encode("utf-8")
+                    ).hexdigest(),
+                    "material_slots": slot_names,
+                    "face_material_indices": [
+                        polygon.material_index for polygon in mesh.polygons
+                    ],
+                }
+            )
+        finally:
+            evaluated.to_mesh_clear()
+    payload = {
+        "version": ASSET_SIGNATURE_VERSION,
+        "objects": object_payload,
+        "materials": [
+            asset_material_signature(used_materials[name]) for name in sorted(used_materials)
+        ],
+    }
+    return hashlib.sha256(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode(
+            "utf-8"
+        )
+    ).hexdigest()
+
+
 def srgb_channel(channel: int) -> float:
     value = channel / 255.0
     return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
@@ -247,6 +420,35 @@ def component_count(obj: bpy.types.Object, depsgraph: bpy.types.Depsgraph) -> in
                 unseen.difference_update(connected)
                 pending.extend(connected)
         return count
+    finally:
+        evaluated.to_mesh_clear()
+
+
+def component_world_bounds(
+    obj: bpy.types.Object, depsgraph: bpy.types.Depsgraph
+) -> list[list[float]]:
+    evaluated = obj.evaluated_get(depsgraph)
+    mesh = evaluated.to_mesh()
+    try:
+        neighbours = [set() for _ in mesh.vertices]
+        for edge in mesh.edges:
+            first, second = edge.vertices
+            neighbours[first].add(second)
+            neighbours[second].add(first)
+        unseen = set(range(len(mesh.vertices)))
+        components: list[list[float]] = []
+        while unseen:
+            seed = unseen.pop()
+            indices = {seed}
+            pending = [seed]
+            while pending:
+                connected = neighbours[pending.pop()] & unseen
+                unseen.difference_update(connected)
+                indices.update(connected)
+                pending.extend(connected)
+            points = [evaluated.matrix_world @ mesh.vertices[index].co for index in indices]
+            components.append(bounds_for(points))
+        return components
     finally:
         evaluated.to_mesh_clear()
 
@@ -426,12 +628,25 @@ def glb_triangle_count(document: dict[str, object], binary: bytes) -> int:
             index_count = len(indices)
             if index_count <= 0 or index_count % 3:
                 fail(f"GLB triangle index count is invalid: {index_count}")
-            position_index = primitive.get("attributes", {}).get("POSITION")
+            attributes = primitive.get("attributes")
+            if not isinstance(attributes, dict):
+                fail(f"GLB primitive is missing vertex attributes: {mesh.get('name')}")
+            position_index = attributes.get("POSITION")
             if not isinstance(position_index, int) or not 0 <= position_index < len(accessors):
                 fail(f"GLB primitive is missing POSITION data: {mesh.get('name')}")
             position_count = accessors[position_index].get("count")
             if not isinstance(position_count, int) or min(indices) < 0 or max(indices) >= position_count:
                 fail(f"GLB primitive index payload exceeds POSITION data: {mesh.get('name')}")
+            normal_index = attributes.get("NORMAL")
+            if not isinstance(normal_index, int) or not 0 <= normal_index < len(accessors):
+                fail(f"GLB primitive is missing NORMAL data: {mesh.get('name')}")
+            normal_accessor = accessors[normal_index]
+            if (
+                normal_accessor.get("type") != "VEC3"
+                or normal_accessor.get("componentType") != 5126
+                or normal_accessor.get("count") != position_count
+            ):
+                fail(f"GLB primitive NORMAL data is invalid: {mesh.get('name')}")
             total += index_count // 3
     return total
 
@@ -462,6 +677,50 @@ for name in PHASE3_OBJECTS:
         fail(f"{name} must contain visible mesh geometry")
     if obj.get("asset_category") != name:
         fail(f"{name} must retain asset_category metadata for GLB extras")
+
+asset_meshes = sorted(
+    (obj for obj in asset_objects if obj.type == "MESH"), key=lambda obj: obj.name
+)
+if {obj.name for obj in asset_meshes} != set(EXPECTED_MATERIAL_BINDINGS):
+    fail("material-binding contract must cover every CampusGate_Asset mesh")
+for name, expected_slots in EXPECTED_MATERIAL_BINDINGS.items():
+    obj = bpy.data.objects[name]
+    actual_slots = tuple(
+        slot.material.name if slot.material is not None else None for slot in obj.material_slots
+    )
+    if actual_slots != expected_slots:
+        fail(f"{name} material slots must be {expected_slots}, got {actual_slots}")
+    used_indices = {polygon.material_index for polygon in obj.data.polygons}
+    if used_indices != set(range(len(expected_slots))):
+        fail(f"{name} polygons must use every declared material slot, got {sorted(used_indices)}")
+
+asset_materials = {
+    slot.material.name: slot.material
+    for obj in asset_meshes
+    for slot in obj.material_slots
+    if slot.material is not None
+}
+for name, item in sorted(asset_materials.items()):
+    if not item.use_nodes or item.node_tree is None:
+        fail(f"asset material must use nodes: {name}")
+    if any(node.type == "TEX_IMAGE" for node in item.node_tree.nodes):
+        fail(f"asset material must not use image textures: {name}")
+    principled = item.node_tree.nodes.get("Principled BSDF")
+    if principled is None:
+        fail(f"asset material is missing Principled BSDF: {name}")
+    expected_metallic = 0.12 if name == "Gate_Lamp_Metal" else 0.0
+    actual_metallic = float(principled.inputs["Metallic"].default_value)
+    if not math.isclose(actual_metallic, expected_metallic, abs_tol=0.0005):
+        fail(
+            f"asset material {name} metallic must be {expected_metallic:.2f}, "
+            f"got {actual_metallic:.4f}"
+        )
+
+scene_signature = asset_scene_signature(asset_meshes)
+if root.get(ASSET_SIGNATURE_VERSION_KEY) != ASSET_SIGNATURE_VERSION:
+    fail("Gate_Root is missing the Phase 3 asset-scene signature version")
+if root.get(ASSET_SIGNATURE_KEY) != scene_signature:
+    fail("Gate_Root asset-scene signature does not match the current Blend scene")
 
 scene = bpy.context.scene
 depsgraph = bpy.context.evaluated_depsgraph_get()
@@ -550,7 +809,12 @@ except (TypeError, json.JSONDecodeError):
 if stored_labels != DIRECTION_LABELS:
     fail(f"direction mesh must store exact labels {DIRECTION_LABELS}, got {stored_labels}")
 for obj in (school_text, direction_text):
-    if not obj.get("source_font") or obj.get("text_converted_to_mesh") is not True:
+    if obj.get("source_font") not in ALLOWED_FONT_NAMES:
+        fail(
+            f"{obj.name} source_font must be one of {ALLOWED_FONT_NAMES}, "
+            f"got {obj.get('source_font')!r}"
+        )
+    if obj.get("text_converted_to_mesh") is not True:
         fail(f"{obj.name} must retain source-font and mesh-conversion metadata")
     if not obj.data.materials:
         fail(f"{obj.name} must have a text material")
@@ -565,15 +829,32 @@ if not (1.8 <= school_dimensions[0] <= 3.2 and school_dimensions[1] <= 0.12 and 
 if not (0.45 <= direction_dimensions[0] <= 1.7 and direction_dimensions[1] <= 0.12 and 0.7 <= direction_dimensions[2] <= 1.5):
     fail(f"direction text must remain readable across three boards: {direction_dimensions}")
 
-glass_bounds = bounds_for(evaluated_world_points(bpy.data.objects["Gate_Booth_Glass"], depsgraph))
-shadow_bounds = bounds_for(
-    evaluated_world_points(bpy.data.objects["Gate_Booth_Interior_Shadow"], depsgraph)
+glass_components = component_world_bounds(bpy.data.objects["Gate_Booth_Glass"], depsgraph)
+shadow_components = component_world_bounds(
+    bpy.data.objects["Gate_Booth_Interior_Shadow"], depsgraph
 )
-if shadow_bounds[1] - glass_bounds[1] < 0.04:
+front_glass_components = [bounds for bounds in glass_components if bounds[4] < -0.5]
+if len(front_glass_components) != 2 or len(shadow_components) != 2:
     fail(
-        "Gate_Booth_Interior_Shadow must sit visibly behind the front glass without z-fighting: "
-        f"glass_y={glass_bounds[1]:.4f}, shadow_y={shadow_bounds[1]:.4f}"
+        "booth transparency must contain two front glass panels and two matching shadow panels"
     )
+for shadow in shadow_components:
+    shadow_center_x = (shadow[0] + shadow[3]) / 2.0
+    glass_panel = min(
+        front_glass_components,
+        key=lambda bounds: abs((bounds[0] + bounds[3]) / 2.0 - shadow_center_x),
+    )
+    if not (
+        glass_panel[0] <= shadow[0] < shadow[3] <= glass_panel[3]
+        and glass_panel[2] <= shadow[2] < shadow[5] <= glass_panel[5]
+    ):
+        fail("each booth interior-shadow panel must fit behind its corresponding front glass")
+    surface_gap = shadow[1] - glass_panel[4]
+    if not 0.02 <= surface_gap <= 0.08:
+        fail(
+            "booth shadow front surface must sit 0.02-0.08m behind the glass back surface: "
+            f"gap={surface_gap:.4f}"
+        )
 
 base = bpy.data.objects["Gate_Environment_Base"]
 base_bounds = rounded(bounds_for([base.matrix_world @ vertex.co for vertex in base.data.vertices]))
@@ -634,8 +915,37 @@ if {bpy.data.objects[name].data.type for name in scene_lights} != {"SUN", "AREA"
 world = scene.world
 if world is None or not world.use_nodes or world.node_tree.nodes.get("Background") is None:
     fail("presentation requires a warm node-based world background")
+background = world.node_tree.nodes["Background"]
+world_rgb = tuple(float(value) for value in background.inputs["Color"].default_value[:3])
+if (
+    max(abs(actual - expected) for actual, expected in zip(world_rgb, linear_rgb(WORLD_COLOR)))
+    > 0.0001
+    or not math.isclose(
+        float(background.inputs["Strength"].default_value), WORLD_STRENGTH, abs_tol=0.0005
+    )
+):
+    fail("presentation world must retain the designed warm color and strength")
 
-asset_meshes = sorted((obj for obj in asset_objects if obj.type == "MESH"), key=lambda obj: obj.name)
+sun_data = bpy.data.objects["CampusGate_Phase3_Key_Sun"].data
+if (
+    max(abs(float(actual) - expected) for actual, expected in zip(sun_data.color, SUN_COLOR))
+    > 0.0001
+    or not math.isclose(float(sun_data.energy), SUN_ENERGY, abs_tol=0.0005)
+    or not math.isclose(float(sun_data.angle), SUN_ANGLE, abs_tol=0.0005)
+    or not sun_data.use_shadow
+):
+    fail("presentation Sun must retain its designed warm energy and soft-shadow angle")
+area_data = bpy.data.objects["CampusGate_Phase3_Fill_Area"].data
+if (
+    max(abs(float(actual) - expected) for actual, expected in zip(area_data.color, AREA_COLOR))
+    > 0.0001
+    or not math.isclose(float(area_data.energy), AREA_ENERGY, abs_tol=0.0005)
+    or area_data.shape != "DISK"
+    or not math.isclose(float(area_data.size), AREA_SIZE, abs_tol=0.0005)
+    or not area_data.use_shadow
+):
+    fail("presentation Area light must retain its designed fill energy and soft size")
+
 framing_report: dict[str, list[float]] = {}
 cropped_cameras: list[str] = []
 asset_points = [
@@ -674,8 +984,8 @@ if cropped_cameras:
         f"{cropped_cameras} {framing_report}"
     )
 evaluated_triangles = evaluated_triangle_count(asset_meshes, depsgraph)
-if not 10_000 <= evaluated_triangles <= 17_700:
-    fail(f"evaluated asset triangle count must be 10000-17700, got {evaluated_triangles}")
+if not 10_000 <= evaluated_triangles <= 18_000:
+    fail(f"evaluated asset triangle count must be 10000-18000, got {evaluated_triangles}")
 
 if Path(bpy.data.filepath).resolve() != EXPECTED_BLEND_PATH.resolve():
     fail(f"unexpected blend path: {bpy.data.filepath}")
@@ -707,6 +1017,13 @@ if not isinstance(nodes, list) or not nodes or any(not isinstance(node, dict) or
     fail("every GLB node must have a non-empty name")
 node_names = {node["name"] for node in nodes}
 expected_mesh_node_names = {obj.name for obj in asset_meshes}
+expected_node_names = expected_mesh_node_names | {"Gate_Root"}
+if node_names != expected_node_names:
+    fail(
+        "GLB node set must contain only Gate_Root and CampusGate_Asset meshes: "
+        f"missing={sorted(expected_node_names - node_names)}, "
+        f"extra={sorted(node_names - expected_node_names)}"
+    )
 mesh_nodes = [node for node in nodes if "mesh" in node]
 mesh_node_names = {node["name"] for node in mesh_nodes}
 if mesh_node_names != expected_mesh_node_names or len(mesh_nodes) != len(expected_mesh_node_names):
@@ -720,6 +1037,16 @@ if node_names & PRESENTATION_OBJECTS:
 nodes_by_name = {node["name"]: node for node in nodes}
 if len(nodes_by_name) != len(nodes):
     fail("GLB node names must be unique")
+root_node = nodes_by_name["Gate_Root"]
+if "mesh" in root_node:
+    fail("GLB Gate_Root must remain a metadata-only hierarchy node")
+root_extras = root_node.get("extras")
+if (
+    not isinstance(root_extras, dict)
+    or root_extras.get(ASSET_SIGNATURE_VERSION_KEY) != ASSET_SIGNATURE_VERSION
+    or root_extras.get(ASSET_SIGNATURE_KEY) != scene_signature
+):
+    fail("GLB Gate_Root asset-scene signature does not match the current Blend scene")
 referenced_meshes: set[int] = set()
 for node in mesh_nodes:
     mesh_index = node.get("mesh")
@@ -736,6 +1063,12 @@ school_extras = nodes_by_name["Gate_School_Name_Text"]["extras"]
 direction_extras = nodes_by_name["Gate_Direction_Text"]["extras"]
 if school_extras.get("display_text") != SCHOOL_NAME:
     fail("GLB school-name node lost exact UTF-8 display_text extras")
+for name, extras in (
+    ("Gate_School_Name_Text", school_extras),
+    ("Gate_Direction_Text", direction_extras),
+):
+    if extras.get("source_font") not in ALLOWED_FONT_NAMES:
+        fail(f"GLB {name} lost its approved source-font metadata")
 try:
     exported_labels = tuple(json.loads(direction_extras.get("display_text", "")))
 except (TypeError, json.JSONDecodeError):
@@ -775,6 +1108,20 @@ glb_materials = {
     for index, material in enumerate(glb["materials"])
     if isinstance(material, dict) and material.get("name")
 }
+glb_material_names_by_index = {
+    index: name for name, (index, _material) in glb_materials.items()
+}
+for name, expected_materials in EXPECTED_MATERIAL_BINDINGS.items():
+    node = nodes_by_name[name]
+    primitives = glb["meshes"][node["mesh"]].get("primitives", [])
+    exported_materials = {
+        glb_material_names_by_index.get(primitive.get("material")) for primitive in primitives
+    }
+    if exported_materials != set(expected_materials):
+        fail(
+            f"GLB {name} materials must be {expected_materials}, "
+            f"got {sorted(str(item) for item in exported_materials)}"
+        )
 glb_glass_entry = glb_materials.get("Gate_Glass_Cyan")
 if glb_glass_entry is None or glb_glass_entry[1].get("alphaMode") != "BLEND":
     fail("GLB Gate_Glass_Cyan must export with alphaMode=BLEND")
@@ -793,8 +1140,8 @@ if not exported_glass_primitives or any(
 ):
     fail("every exported Gate_Booth_Glass primitive must use Gate_Glass_Cyan")
 glb_triangles = glb_triangle_count(glb, glb_binary)
-if not 10_000 <= glb_triangles <= 17_700:
-    fail(f"exported GLB triangle count must be 10000-17700, got {glb_triangles}")
+if not 10_000 <= glb_triangles <= 18_000:
+    fail(f"exported GLB triangle count must be 10000-18000, got {glb_triangles}")
 if glb_triangles != evaluated_triangles:
     fail(
         f"GLB and evaluated triangle counts differ: glb={glb_triangles}, "
@@ -814,6 +1161,7 @@ result = {
     "materials": material_report,
     "glass_alpha": round(glass_alpha, 3),
     "glass_transmission": round(glass_transmission, 3),
+    "asset_scene_signature": scene_signature,
     "evaluated_triangles": evaluated_triangles,
     "glb": {
         "bytes": glb_bytes,
