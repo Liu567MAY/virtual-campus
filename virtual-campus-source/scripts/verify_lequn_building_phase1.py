@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 import json
 import struct
 from pathlib import Path
@@ -63,18 +64,25 @@ def dimensions(bounds: tuple[float, ...]) -> tuple[float, float, float]:
     return tuple(round(bounds[index + 3] - bounds[index], 3) for index in range(3))
 
 
-def mirrored_bounds(left: bpy.types.Object, right: bpy.types.Object, tolerance: float = 0.01) -> bool:
-    left_bounds = world_bounds(left)
-    right_bounds = world_bounds(right)
-    expected = (
-        -left_bounds[3],
-        left_bounds[1],
-        left_bounds[2],
-        -left_bounds[0],
-        left_bounds[4],
-        left_bounds[5],
+def face_signature(
+    obj: bpy.types.Object, *, mirror_x: bool = False, digits: int = 4
+) -> Counter[tuple[tuple[float, float, float], ...]]:
+    points = []
+    for vertex in obj.data.vertices:
+        point = obj.matrix_world @ vertex.co
+        x = -point.x if mirror_x else point.x
+        points.append(tuple(round(value, digits) for value in (x, point.y, point.z)))
+    return Counter(
+        tuple(sorted(points[index] for index in polygon.vertices)) for polygon in obj.data.polygons
     )
-    return all(abs(actual - wanted) <= tolerance for actual, wanted in zip(right_bounds, expected))
+
+
+def are_x_mirrored_meshes(left: bpy.types.Object, right: bpy.types.Object) -> bool:
+    return (
+        len(left.data.vertices) == len(right.data.vertices)
+        and len(left.data.polygons) == len(right.data.polygons)
+        and face_signature(left, mirror_x=True) == face_signature(right)
+    )
 
 
 def has_x_mirrored_geometry(obj: bpy.types.Object, digits: int = 4) -> bool:
@@ -181,10 +189,18 @@ def main() -> None:
     main_bounds = world_bounds(main_body)
     require(dimensions(main_bounds) == (16.0, 8.0, 11.2), f"main body dimensions differ: {dimensions(main_bounds)}")
     require(abs((main_bounds[1] + main_bounds[4]) / 2.0 + 1.0) <= 0.01, "main body Y centre must be -1m")
-    require(dimensions(world_bounds(left_wing)) == (5.0, 8.0, 7.4), "left wing dimensions differ")
-    require(dimensions(world_bounds(right_wing)) == (5.0, 8.0, 7.4), "right wing dimensions differ")
-    require(mirrored_bounds(left_wing, right_wing), "left/right wings are not X-symmetric")
-    require(mirrored_bounds(left_roof, right_roof), "left/right wing roofs are not X-symmetric")
+    left_wing_bounds = world_bounds(left_wing)
+    right_wing_bounds = world_bounds(right_wing)
+    require(dimensions(left_wing_bounds) == (5.0, 8.0, 7.4), "left wing dimensions differ")
+    require(dimensions(right_wing_bounds) == (5.0, 8.0, 7.4), "right wing dimensions differ")
+    require(
+        are_x_mirrored_meshes(left_wing, right_wing),
+        "left/right wing meshes are not true X-mirrors",
+    )
+    require(
+        are_x_mirrored_meshes(left_roof, right_roof),
+        "left/right wing roof meshes are not true X-mirrors",
+    )
 
     main_roof_bounds = world_bounds(main_roof)
     left_roof_bounds = world_bounds(left_roof)
@@ -216,15 +232,50 @@ def main() -> None:
     window_centers = component_centers(windows)
     floor_levels = sorted({round(center[2], 2) for center in window_centers})
     require(len(floor_levels) == 3, f"window rhythm must show exactly three floors: {floor_levels}")
+    floor_ranges = ((1.2, 2.5), (4.3, 6.2), (7.5, 9.5))
+    require(
+        all(lower <= level <= upper for level, (lower, upper) in zip(floor_levels, floor_ranges)),
+        f"window floor levels fall outside reasonable three-storey Z ranges: {floor_levels}",
+    )
+    floor_gaps = [round(floor_levels[index + 1] - floor_levels[index], 2) for index in range(2)]
+    require(
+        all(2.8 <= gap <= 3.8 for gap in floor_gaps) and abs(floor_gaps[0] - floor_gaps[1]) <= 0.25,
+        f"window floor spacing is not a regular three-storey rhythm: {floor_gaps}",
+    )
     require(
         all(any(abs(other[0] + center[0]) <= 0.01 and other[1:] == center[1:] for other in window_centers) for center in window_centers),
         "window components do not form symmetric left/right pairs",
     )
     door_centers = component_centers(doors)
     require(len(door_centers) >= 3, "door placeholder must include the front and paired side doors")
+    front_doors = [center for center in door_centers if abs(center[0]) < 2.0 and center[1] <= -5.8]
+    left_side_doors = [center for center in door_centers if center[0] < -8.0]
+    right_side_doors = [center for center in door_centers if center[0] > 8.0]
+    require(len(front_doors) >= 1, "door placeholder has no centred -Y front entrance")
+    require(
+        len(left_side_doors) == 1 and len(right_side_doors) == 1,
+        "door placeholder must have one side door on each wing",
+    )
+    require(
+        left_wing_bounds[0] <= left_side_doors[0][0] <= left_wing_bounds[3]
+        and left_wing_bounds[1] <= left_side_doors[0][1] <= left_wing_bounds[4]
+        and right_wing_bounds[0] <= right_side_doors[0][0] <= right_wing_bounds[3]
+        and right_wing_bounds[1] <= right_side_doors[0][1] <= right_wing_bounds[4],
+        "side doors must lie on the left and right wing footprints",
+    )
+    require(
+        all(
+            abs(actual - expected) <= 0.01
+            for actual, expected in zip(
+                right_side_doors[0],
+                (-left_side_doors[0][0], left_side_doors[0][1], left_side_doors[0][2]),
+            )
+        ),
+        "left/right side doors are not X-mirrored",
+    )
 
     all_points = [obj.matrix_world @ vertex.co for obj in mesh_objects for vertex in obj.data.vertices]
-    overall_bounds = tuple(
+    asset_bounds = tuple(
         round(value, 3)
         for value in (
             min(point.x for point in all_points),
@@ -235,13 +286,35 @@ def main() -> None:
             max(point.z for point in all_points),
         )
     )
+    building_objects = [
+        obj
+        for obj in mesh_objects
+        if obj.name not in {"Lequn_Ground_Base", "Lequn_Shrub_Placeholder"}
+    ]
+    building_points = [
+        obj.matrix_world @ vertex.co for obj in building_objects for vertex in obj.data.vertices
+    ]
+    building_bounds = tuple(
+        round(value, 3)
+        for value in (
+            min(point.x for point in building_points),
+            min(point.y for point in building_points),
+            min(point.z for point in building_points),
+            max(point.x for point in building_points),
+            max(point.y for point in building_points),
+            max(point.z for point in building_points),
+        )
+    )
+    expected_building_bounds = (-13.0, -6.0, 0.0, 13.0, 6.0, 15.0)
+    building_tolerances = (0.1, 0.05, 0.01, 0.1, 0.05, 0.01)
     require(
-        overall_bounds[0] >= -13.2
-        and overall_bounds[1] >= -6.1
-        and overall_bounds[3] <= 13.2
-        and overall_bounds[4] <= 6.1
-        and abs(overall_bounds[5] - 15.0) <= 0.01,
-        f"overall bounds differ from approximately 26x12x15m: {overall_bounds}",
+        all(
+            abs(actual - expected) <= tolerance
+            for actual, expected, tolerance in zip(
+                building_bounds, expected_building_bounds, building_tolerances
+            )
+        ),
+        f"building-only bounds differ from approximately 26x12x15m: {building_bounds}",
     )
 
     triangle_counts = evaluated_triangle_counts(mesh_objects)
@@ -251,11 +324,22 @@ def main() -> None:
 
     rig = bpy.data.collections.get(PREVIEW_COLLECTION)
     require(rig is not None, f"{PREVIEW_COLLECTION} collection is missing")
-    preview_types = {obj.type for obj in rig.objects}
+    rig_objects = list(rig.objects)
+    preview_types = {obj.type for obj in rig_objects}
     require("CAMERA" in preview_types and "LIGHT" in preview_types, "preview rig needs cameras and lights")
     require(
-        all(collection not in obj.users_collection for obj in rig.objects),
-        "preview-rig object is also linked into the asset collection",
+        all(tuple(obj.users_collection) == (rig,) for obj in rig_objects),
+        "preview-rig objects must belong only to Lequn_Building_Preview_Rig",
+    )
+    camera_lights = [obj for obj in bpy.data.objects if obj.type in {"CAMERA", "LIGHT"}]
+    require(
+        bool(camera_lights) and all(tuple(obj.users_collection) == (rig,) for obj in camera_lights),
+        "all scene cameras and lights must exist only in Lequn_Building_Preview_Rig",
+    )
+    preview_ground = bpy.data.objects.get("Lequn_Preview_Ground")
+    require(
+        preview_ground is not None and tuple(preview_ground.users_collection) == (rig,),
+        "preview ground must exist only in Lequn_Building_Preview_Rig",
     )
 
     generator_source = GENERATOR_PATH.read_text(encoding="utf-8") if GENERATOR_PATH.is_file() else ""
@@ -283,7 +367,10 @@ def main() -> None:
         "front_direction": "-Y",
         "conservatory": "rear_centered",
         "main_dimensions_m": dimensions(main_bounds),
-        "overall_bounds_m": overall_bounds,
+        "building_bounds_m": building_bounds,
+        "asset_bounds_m": asset_bounds,
+        "floor_levels_m": floor_levels,
+        "floor_gaps_m": floor_gaps,
         "window_components": len(window_centers),
         "door_components": len(door_centers),
         "triangles": triangles,
