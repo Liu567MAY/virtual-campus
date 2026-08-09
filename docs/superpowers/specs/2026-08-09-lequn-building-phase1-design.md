@@ -41,7 +41,8 @@
 - `Lequn_LeftWing`
 - `Lequn_RightWing`
 - `Lequn_Roof_Main`
-- `Lequn_Roof_Side`
+- `Lequn_Roof_LeftWing`
+- `Lequn_Roof_RightWing`
 - `Lequn_Window_Placeholder`
 - `Lequn_Door_Placeholder`
 - `Lequn_Conservatory_Block`
