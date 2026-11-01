@@ -1,0 +1,31 @@
+{
+  "layoutVersion": "macro-2026-10-12-canteen-1918",
+  "items": [
+    { "id": "JingYeBuilding", "name": "敬业楼", "category": "academic", "region": "east", "scenePosition": { "x": 190, "z": -313 }, "description": null, "images": [] },
+    { "id": "Library", "name": "图书馆", "category": "library", "region": "east", "scenePosition": { "x": 359, "z": -426 }, "description": null, "images": [] },
+    { "id": "LeQunBuilding", "name": "乐群楼", "category": "academic", "region": "east", "scenePosition": { "x": 212, "z": -193 }, "description": null, "images": [] },
+    { "id": "RongYeBuilding", "name": "荣业楼", "category": "academic", "region": "east", "scenePosition": { "x": 211, "z": -426 }, "description": null, "images": [] },
+    { "id": "ZhenZhiBuilding", "name": "真知楼", "category": "academic", "region": "east", "scenePosition": { "x": 359, "z": -313 }, "description": null, "images": [] },
+    { "id": "AIEngineering", "name": "人工智能工程学院", "category": "academic", "region": "east", "scenePosition": { "x": 359, "z": -193 }, "description": null, "images": [] },
+    { "id": "ZhuYuanHu", "name": "竹苑湖楼", "category": "academic", "region": "south", "scenePosition": { "x": 153, "z": -83 }, "description": null, "images": [] },
+    { "id": "FacultyApartment", "name": "教师公寓", "category": "residence", "region": "north", "scenePosition": { "x": 438, "z": -592 }, "description": null, "images": [] },
+    { "id": "AcademicExchange", "name": "学术交流中心", "category": "academic", "region": "south", "scenePosition": { "x": -163, "z": -105 }, "description": null, "images": [] },
+    { "id": "TeacherDevelopment", "name": "教师发展中心", "category": "academic", "region": "south", "scenePosition": { "x": -163, "z": -72 }, "description": null, "images": [] },
+    { "id": "InnovationCollege", "name": "创新发展学院", "category": "academic", "region": "south", "scenePosition": { "x": -65, "z": -72 }, "description": null, "images": [] },
+    { "id": "Administration", "name": "行政楼", "category": "administration", "region": "south", "scenePosition": { "x": 0, "z": -153 }, "description": null, "images": [] },
+    { "id": "SportsBuilding", "name": "体育馆", "category": "sports", "region": "north", "scenePosition": { "x": 76, "z": -552 }, "description": null, "images": [] },
+    { "id": "AviationLab", "name": "航空实验楼", "category": "academic", "region": "north", "scenePosition": { "x": 155, "z": -573 }, "description": null, "images": [] },
+    { "id": "DormitoryArea", "name": "西北宿舍区", "category": "residence", "region": "west", "scenePosition": { "x": -500, "z": -564 }, "description": null, "images": [] },
+    { "id": "DormitoryWestMiddle", "name": "西侧宿舍区", "category": "residence", "region": "west", "scenePosition": { "x": -500, "z": -422 }, "description": null, "images": [] },
+    { "id": "DormitoryWestSouth", "name": "西南宿舍区", "category": "residence", "region": "west", "scenePosition": { "x": -500, "z": -271 }, "description": null, "images": [] },
+    { "id": "DormitoryWestInner", "name": "西北内侧宿舍区", "category": "residence", "region": "west", "scenePosition": { "x": -370, "z": -562 }, "description": null, "images": [] },
+    { "id": "TeachingG", "name": "教学楼 G 区", "category": "academic", "region": "north", "scenePosition": { "x": 319, "z": -589 }, "description": null, "images": [] },
+    { "id": "DormitoryBuilding2", "name": "宿舍区2栋", "category": "residence", "region": "west", "scenePosition": { "x": -358, "z": -432 }, "description": null, "images": [] },
+    { "id": "DiningArea", "name": "1918 美食广场", "category": "dining", "region": "west", "scenePosition": { "x": -353, "z": -289 }, "description": null, "images": [] },
+    { "id": "B1Apartment", "name": "B1 公寓", "category": "residence", "region": "west", "scenePosition": { "x": -350, "z": -226 }, "description": null, "images": [] },
+    { "id": "B2Apartment", "name": "B2 公寓", "category": "residence", "region": "west", "scenePosition": { "x": -489, "z": -181 }, "description": null, "images": [] },
+    { "id": "InnovationCenter", "name": "大学生创新活动中心", "category": "service", "region": "west", "scenePosition": { "x": -296, "z": -104 }, "description": null, "images": [] },
+    { "id": "CourierCenter", "name": "快递服务中心", "category": "service", "region": "west", "scenePosition": { "x": -295, "z": -665 }, "description": null, "images": [] },
+    { "id": "LogisticsCenter", "name": "后勤服务中心", "category": "service", "region": "north", "scenePosition": { "x": -38, "z": -674 }, "description": null, "images": [] }
+  ]
+}

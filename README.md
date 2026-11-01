@@ -11,3 +11,9 @@
 - `assets/`: source art, textures, Blender files, and references
 - `deploy/`: deployment configuration
 - `docs/`: product, architecture, database, and API documentation
+
+## 当前开发入口
+
+实际校园前端接续 `.worktrees/codex-campus-alpha-integration/frontend/`；根目录 `frontend/` 是早期基础场景，不要混用。业务后端接续根目录 `backend/virtualCampus/`，AI 服务接续根目录 `ai-service/`。
+
+开发顺序、当前验收结果和启动方法见 [开发接管与验收记录](docs/development-status-2026-11-01.md)。当前账号业务使用 MySQL，依据 2026-10-19 的实现契约；历史 PRD 中的 PostgreSQL / pgvector 不代表已经部署。
