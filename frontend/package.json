@@ -2,8 +2,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "assets:sync": "node scripts/sync-generated-model.mjs",
-    "test": "node --test tests/generatedAsset.test.ts",
+    "test": "node --test tests/alphaCampus.test.ts tests/cameraCollision.test.ts tests/cameraRig.test.ts tests/ground.test.ts tests/movement.test.ts tests/navigation.test.ts tests/player.test.ts tests/playerAvatar.test.ts tests/sceneIntegration.test.ts tests/worldConfig.test.ts tests/roadGraph.test.ts tests/macroCampus.test.ts",
+    "verify:macro": "node scripts/verify-macro-layout.mjs",
+    "test:auth": "node --experimental-transform-types --test tests/auth.test.ts",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview"
   },

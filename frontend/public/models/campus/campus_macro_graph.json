@@ -1,0 +1,2453 @@
+{
+  "layoutVersion": "macro-2026-10-12-canteen-1918",
+  "nodes": [
+    {
+      "id": "Road_Node_SouthGate",
+      "position": [
+        0,
+        0
+      ],
+      "label": "南大门"
+    },
+    {
+      "id": "Road_Node_SouthGateInside",
+      "position": [
+        0,
+        -8
+      ],
+      "label": "南门内侧"
+    },
+    {
+      "id": "Road_Node_SouthMain",
+      "position": [
+        0,
+        -40
+      ],
+      "label": "南部横向主路"
+    },
+    {
+      "id": "Road_Node_LakeSouth",
+      "position": [
+        0,
+        -130
+      ],
+      "label": "湖南侧分流口"
+    },
+    {
+      "id": "Road_Node_SouthWest",
+      "position": [
+        -230,
+        -40
+      ],
+      "label": "南部西口"
+    },
+    {
+      "id": "Road_Node_SouthEast",
+      "position": [
+        120,
+        -40
+      ],
+      "label": "南部东路"
+    },
+    {
+      "id": "Road_Node_SouthOuterEast",
+      "position": [
+        285,
+        -40
+      ],
+      "label": "南部东环路"
+    },
+    {
+      "id": "Road_Node_LakeSouthWest",
+      "position": [
+        -220,
+        -155
+      ],
+      "label": "湖西南"
+    },
+    {
+      "id": "Road_Node_SouthWestBranch",
+      "position": [
+        -170,
+        -130
+      ],
+      "label": "南部西分流"
+    },
+    {
+      "id": "Road_Node_EastSouth",
+      "position": [
+        120,
+        -130
+      ],
+      "label": "东教学区南口"
+    },
+    {
+      "id": "Road_Node_EastSouthSpine",
+      "position": [
+        285,
+        -130
+      ],
+      "label": "东区中轴南口"
+    },
+    {
+      "id": "Road_Node_EastSouthOuter",
+      "position": [
+        435,
+        -130
+      ],
+      "label": "东外环南口"
+    },
+    {
+      "id": "Road_Node_EastSouthBend",
+      "position": [
+        120,
+        -205
+      ],
+      "label": "湖东南转角"
+    },
+    {
+      "id": "Road_Node_LakeEastBend",
+      "position": [
+        150,
+        -233
+      ],
+      "label": "湖东转角"
+    },
+    {
+      "id": "Road_Node_LakeEast",
+      "position": [
+        150,
+        -260
+      ],
+      "label": "湖东南街口"
+    },
+    {
+      "id": "Road_Node_EastTeaching",
+      "position": [
+        150,
+        -370
+      ],
+      "label": "东教学区"
+    },
+    {
+      "id": "Road_Node_LakeNorth",
+      "position": [
+        150,
+        -485
+      ],
+      "label": "湖东北"
+    },
+    {
+      "id": "Road_Node_EastSpineLower",
+      "position": [
+        285,
+        -260
+      ],
+      "label": "教学区南横路"
+    },
+    {
+      "id": "Road_Node_EastSpineMiddle",
+      "position": [
+        285,
+        -370
+      ],
+      "label": "教学区北横路"
+    },
+    {
+      "id": "Road_Node_EastSpineUpper",
+      "position": [
+        285,
+        -485
+      ],
+      "label": "教学区北边界"
+    },
+    {
+      "id": "Road_Node_EastOuterLower",
+      "position": [
+        435,
+        -260
+      ],
+      "label": "教学区南横路"
+    },
+    {
+      "id": "Road_Node_EastOuterMiddle",
+      "position": [
+        435,
+        -370
+      ],
+      "label": "教学区北横路"
+    },
+    {
+      "id": "Road_Node_EastOuterUpper",
+      "position": [
+        435,
+        -485
+      ],
+      "label": "教学区北边界"
+    },
+    {
+      "id": "Road_Node_LakeWestSouth",
+      "position": [
+        -290,
+        -235
+      ],
+      "label": "湖西南弯道"
+    },
+    {
+      "id": "Road_Node_LakeWest",
+      "position": [
+        -310,
+        -340
+      ],
+      "label": "湖西主路"
+    },
+    {
+      "id": "Road_Node_LakeWestBend",
+      "position": [
+        -300,
+        -415
+      ],
+      "label": "湖西北弯道"
+    },
+    {
+      "id": "Road_Node_LakeWestNorth",
+      "position": [
+        -240,
+        -465
+      ],
+      "label": "湖西北"
+    },
+    {
+      "id": "Road_Node_LakeNorthWest",
+      "position": [
+        -183,
+        -485
+      ],
+      "label": "湖北西口"
+    },
+    {
+      "id": "Road_Node_WestGate",
+      "position": [
+        -575,
+        -340
+      ],
+      "label": "西大门"
+    },
+    {
+      "id": "Road_Node_WestArea",
+      "position": [
+        -425,
+        -340
+      ],
+      "label": "西生活区"
+    },
+    {
+      "id": "Road_Node_WestInnerSouth",
+      "position": [
+        -425,
+        -165
+      ],
+      "label": "生活区南路"
+    },
+    {
+      "id": "Road_Node_WestOuterSouth",
+      "position": [
+        -575,
+        -165
+      ],
+      "label": "西宿舍南路"
+    },
+    {
+      "id": "Road_Node_WestInnerNorth",
+      "position": [
+        -425,
+        -495
+      ],
+      "label": "宿舍北横路"
+    },
+    {
+      "id": "Road_Node_WestOuterNorth",
+      "position": [
+        -575,
+        -495
+      ],
+      "label": "西侧宿舍北路"
+    },
+    {
+      "id": "Road_Node_WestToLake",
+      "position": [
+        -300,
+        -495
+      ],
+      "label": "宿舍2栋北口"
+    },
+    {
+      "id": "Road_Node_DiningSouthWest",
+      "position": [
+        -425,
+        -238
+      ],
+      "label": "食堂南路西口"
+    },
+    {
+      "id": "Road_Node_DiningSouthEast",
+      "position": [
+        -290.57142857142856,
+        -238
+      ],
+      "label": "食堂南路环湖接点"
+    },
+    {
+      "id": "Road_Node_WestInnerTop",
+      "position": [
+        -425,
+        -620
+      ],
+      "label": "宿舍北部主路"
+    },
+    {
+      "id": "Road_Node_WestOuterTop",
+      "position": [
+        -575,
+        -620
+      ],
+      "label": "西北环路"
+    },
+    {
+      "id": "Road_Node_WestTop",
+      "position": [
+        -228,
+        -610
+      ],
+      "label": "快递与运动场南路"
+    },
+    {
+      "id": "Road_Node_CultureSouthEast",
+      "position": [
+        -230,
+        -510
+      ],
+      "label": "文化广场东南弯道"
+    },
+    {
+      "id": "Road_Node_SportsApproachSouth",
+      "position": [
+        -198,
+        -555
+      ],
+      "label": "体育区西侧弯道"
+    },
+    {
+      "id": "Road_Node_SportsApproachNorth",
+      "position": [
+        -158,
+        -598
+      ],
+      "label": "运动场南侧汇入口"
+    },
+    {
+      "id": "Road_Node_OutdoorSportsAccess",
+      "position": [
+        -160,
+        -598.3428571428572
+      ],
+      "label": "运动场步道接入口"
+    },
+    {
+      "id": "Road_Node_CourtWalkNorth",
+      "position": [
+        -160,
+        -682
+      ],
+      "label": "篮球场外侧步道"
+    },
+    {
+      "id": "Road_Node_CourtWalkMiddle",
+      "position": [
+        -160,
+        -654
+      ],
+      "label": "排球场外侧步道"
+    },
+    {
+      "id": "Road_Node_CourtWalkSouth",
+      "position": [
+        -160,
+        -627
+      ],
+      "label": "网球场外侧步道"
+    },
+    {
+      "id": "Road_Node_SportsWest",
+      "position": [
+        -110,
+        -625
+      ],
+      "label": "体育区西北"
+    },
+    {
+      "id": "Road_Node_Sports",
+      "position": [
+        97,
+        -485
+      ],
+      "label": "体育馆南口"
+    },
+    {
+      "id": "Road_Node_SportsNorth",
+      "position": [
+        76,
+        -625
+      ],
+      "label": "体育区北路"
+    },
+    {
+      "id": "Road_Node_NorthCenter",
+      "position": [
+        170,
+        -625
+      ],
+      "label": "北门内侧路口"
+    },
+    {
+      "id": "Road_Node_NorthGate",
+      "position": [
+        170,
+        -710
+      ],
+      "label": "北大门"
+    },
+    {
+      "id": "Road_Node_NorthGateInside",
+      "position": [
+        170,
+        -702
+      ],
+      "label": "北门内侧"
+    },
+    {
+      "id": "Road_Node_EastNorth",
+      "position": [
+        210,
+        -530
+      ],
+      "label": "东教学区北口"
+    },
+    {
+      "id": "Road_Node_EastNorthBend",
+      "position": [
+        210,
+        -485
+      ],
+      "label": "东区北路"
+    },
+    {
+      "id": "Road_Node_NorthEastLink",
+      "position": [
+        210,
+        -625
+      ],
+      "label": "体育区东北"
+    },
+    {
+      "id": "Road_Node_TeachingGWest",
+      "position": [
+        210,
+        -710
+      ],
+      "label": "教学G区西北"
+    },
+    {
+      "id": "Road_Node_TeachingGNorth",
+      "position": [
+        405,
+        -710
+      ],
+      "label": "教学G区北路"
+    },
+    {
+      "id": "Road_Node_TeachingGEast",
+      "position": [
+        405,
+        -530
+      ],
+      "label": "教学G区东南"
+    },
+    {
+      "id": "Road_Node_EastNorthOuter",
+      "position": [
+        435,
+        -530
+      ],
+      "label": "东环路北口"
+    },
+    {
+      "id": "Road_Node_NorthOuter",
+      "position": [
+        472,
+        -530
+      ],
+      "label": "教师公寓南路"
+    },
+    {
+      "id": "Road_Node_NorthOuterTop",
+      "position": [
+        472,
+        -710
+      ],
+      "label": "东北环路"
+    },
+    {
+      "id": "Road_Node_JingYe",
+      "position": [
+        150,
+        -300.555556
+      ],
+      "label": "敬业楼接入口"
+    },
+    {
+      "id": "JingYeBuilding_Entrance",
+      "position": [
+        179,
+        -300.555556
+      ],
+      "label": "敬业楼入口"
+    },
+    {
+      "id": "Road_Node_Library_Access",
+      "position": [
+        285,
+        -413.555556
+      ],
+      "label": "图书馆接入口"
+    },
+    {
+      "id": "Library_Entrance",
+      "position": [
+        348,
+        -413.555556
+      ],
+      "label": "图书馆入口"
+    },
+    {
+      "id": "LeQunBuilding_Entrance",
+      "position": [
+        195.8913148880005,
+        -193
+      ],
+      "label": "乐群楼入口"
+    },
+    {
+      "id": "Road_Node_RongYeBuilding_Access",
+      "position": [
+        150,
+        -426
+      ],
+      "label": "荣业楼接入口"
+    },
+    {
+      "id": "RongYeBuilding_Entrance",
+      "position": [
+        203.3232753276825,
+        -426
+      ],
+      "label": "荣业楼入口"
+    },
+    {
+      "id": "Road_Node_ZhenZhiBuilding_Access",
+      "position": [
+        350.19575222816417,
+        -260
+      ],
+      "label": "真知楼接入口"
+    },
+    {
+      "id": "ZhenZhiBuilding_Entrance",
+      "position": [
+        350.19575222816417,
+        -313
+      ],
+      "label": "真知楼入口"
+    },
+    {
+      "id": "Road_Node_AIEngineering_Access",
+      "position": [
+        350.19575222816417,
+        -130
+      ],
+      "label": "人工智能工程学院接入口"
+    },
+    {
+      "id": "AIEngineering_Entrance",
+      "position": [
+        350.19575222816417,
+        -193
+      ],
+      "label": "人工智能工程学院入口"
+    },
+    {
+      "id": "Road_Node_ZhuYuanHu_Access",
+      "position": [
+        153,
+        -40
+      ],
+      "label": "竹苑湖楼接入口"
+    },
+    {
+      "id": "ZhuYuanHu_Entrance",
+      "position": [
+        153,
+        -74.19575222816417
+      ],
+      "label": "竹苑湖楼入口"
+    },
+    {
+      "id": "Road_Node_FacultyApartment_Access",
+      "position": [
+        405,
+        -583.1957522281641
+      ],
+      "label": "教师公寓接入口"
+    },
+    {
+      "id": "FacultyApartment_Entrance",
+      "position": [
+        438,
+        -583.1957522281641
+      ],
+      "label": "教师公寓入口"
+    },
+    {
+      "id": "Road_Node_AcademicExchange_Access",
+      "position": [
+        -224.6472709146425,
+        -101.55638448161135
+      ],
+      "label": "学术交流中心接入口"
+    },
+    {
+      "id": "AcademicExchange_Entrance",
+      "position": [
+        -163,
+        -96.19575222816417
+      ],
+      "label": "学术交流中心入口"
+    },
+    {
+      "id": "Road_Node_TeacherDevelopment_Access",
+      "position": [
+        -163,
+        -40
+      ],
+      "label": "教师发展中心接入口"
+    },
+    {
+      "id": "TeacherDevelopment_Entrance",
+      "position": [
+        -163,
+        -63.19575222816417
+      ],
+      "label": "教师发展中心入口"
+    },
+    {
+      "id": "Road_Node_InnovationCollege_Access",
+      "position": [
+        -65,
+        -40
+      ],
+      "label": "创新发展学院接入口"
+    },
+    {
+      "id": "InnovationCollege_Entrance",
+      "position": [
+        -65,
+        -63.19575222816417
+      ],
+      "label": "创新发展学院入口"
+    },
+    {
+      "id": "Administration_Entrance",
+      "position": [
+        0,
+        -144.19575222816417
+      ],
+      "label": "行政楼入口"
+    },
+    {
+      "id": "Road_Node_SportsBuilding_Access",
+      "position": [
+        76,
+        -485
+      ],
+      "label": "体育馆接入口"
+    },
+    {
+      "id": "SportsBuilding_Entrance",
+      "position": [
+        76.00000000000001,
+        -518.425
+      ],
+      "label": "体育馆入口"
+    },
+    {
+      "id": "Road_Node_AviationLab_Access",
+      "position": [
+        210,
+        -555.3915044563283
+      ],
+      "label": "航空实验楼接入口"
+    },
+    {
+      "id": "AviationLab_Entrance",
+      "position": [
+        155,
+        -555.3915044563283
+      ],
+      "label": "航空实验楼入口"
+    },
+    {
+      "id": "Road_Node_DormitoryArea_Access",
+      "position": [
+        -500,
+        -495
+      ],
+      "label": "西北宿舍区接入口"
+    },
+    {
+      "id": "DormitoryArea_Entrance",
+      "position": [
+        -500,
+        -539.5
+      ],
+      "label": "西北宿舍区入口"
+    },
+    {
+      "id": "Road_Node_DormitoryWestMiddle_Access",
+      "position": [
+        -500,
+        -340
+      ],
+      "label": "西侧宿舍区接入口"
+    },
+    {
+      "id": "DormitoryWestMiddle_Entrance",
+      "position": [
+        -500,
+        -392.5
+      ],
+      "label": "西侧宿舍区入口"
+    },
+    {
+      "id": "Road_Node_DormitoryWestSouth_Access",
+      "position": [
+        -575,
+        -241.5
+      ],
+      "label": "西南宿舍区接入口"
+    },
+    {
+      "id": "DormitoryWestSouth_Entrance",
+      "position": [
+        -500,
+        -241.5
+      ],
+      "label": "西南宿舍区入口"
+    },
+    {
+      "id": "Road_Node_DormitoryWestInner_Access",
+      "position": [
+        -370,
+        -495
+      ],
+      "label": "西北内侧宿舍区接入口"
+    },
+    {
+      "id": "DormitoryWestInner_Entrance",
+      "position": [
+        -370,
+        -539.875
+      ],
+      "label": "西北内侧宿舍区入口"
+    },
+    {
+      "id": "Road_Node_TeachingG_Access",
+      "position": [
+        319,
+        -530
+      ],
+      "label": "教学楼 G 区接入口"
+    },
+    {
+      "id": "TeachingG_Entrance",
+      "position": [
+        319,
+        -581.3232747912407
+      ],
+      "label": "教学楼 G 区入口"
+    },
+    {
+      "id": "DormitoryBuilding2_Entrance",
+      "position": [
+        -342,
+        -432
+      ],
+      "label": "宿舍区2栋入口"
+    },
+    {
+      "id": "Road_Node_DiningArea_Access",
+      "position": [
+        -353,
+        -238
+      ],
+      "label": "1918 美食广场接入口"
+    },
+    {
+      "id": "DiningArea_Entrance",
+      "position": [
+        -353,
+        -273
+      ],
+      "label": "1918 美食广场入口"
+    },
+    {
+      "id": "Road_Node_B1Apartment_Access",
+      "position": [
+        -344.5621682786529,
+        -206.7085053369948
+      ],
+      "label": "B1 公寓接入口"
+    },
+    {
+      "id": "B1Apartment_Entrance",
+      "position": [
+        -350,
+        -217.19575222816417
+      ],
+      "label": "B1 公寓入口"
+    },
+    {
+      "id": "Road_Node_B2Apartment_Access",
+      "position": [
+        -489,
+        -165
+      ],
+      "label": "B2 公寓接入口"
+    },
+    {
+      "id": "B2Apartment_Entrance",
+      "position": [
+        -489,
+        -172.19575222816417
+      ],
+      "label": "B2 公寓入口"
+    },
+    {
+      "id": "Road_Node_InnovationCenter_Access",
+      "position": [
+        -228.38086303939963,
+        -58.62007504690431
+      ],
+      "label": "大学生创新活动中心接入口"
+    },
+    {
+      "id": "InnovationCenter_Entrance",
+      "position": [
+        -296,
+        -64.5
+      ],
+      "label": "大学生创新活动中心入口"
+    },
+    {
+      "id": "Road_Node_CourierCenter_Access",
+      "position": [
+        -296.7209710807003,
+        -613.488374166533
+      ],
+      "label": "快递服务中心接入口"
+    },
+    {
+      "id": "CourierCenter_Entrance",
+      "position": [
+        -295,
+        -647.3915044563283
+      ],
+      "label": "快递服务中心入口"
+    },
+    {
+      "id": "Road_Node_LogisticsCenter_Access",
+      "position": [
+        -38,
+        -625
+      ],
+      "label": "后勤服务中心接入口"
+    },
+    {
+      "id": "LogisticsCenter_Entrance",
+      "position": [
+        -38,
+        -656.3915044563283
+      ],
+      "label": "后勤服务中心入口"
+    },
+    {
+      "id": "Road_Node_NewSportsField_Access",
+      "position": [
+        -72,
+        -485
+      ],
+      "label": "新体育场接入口"
+    },
+    {
+      "id": "NewSportsField_Entrance",
+      "position": [
+        -72,
+        -500
+      ],
+      "label": "新体育场入口"
+    },
+    {
+      "id": "Road_Node_OldSportsField_Access",
+      "position": [
+        -5,
+        -485
+      ],
+      "label": "老体育场接入口"
+    },
+    {
+      "id": "OldSportsField_Entrance",
+      "position": [
+        -5,
+        -500
+      ],
+      "label": "老体育场入口"
+    },
+    {
+      "id": "BasketballCourt_Entrance",
+      "position": [
+        -177,
+        -682
+      ],
+      "label": "篮球场入口"
+    },
+    {
+      "id": "VolleyballCourt_Entrance",
+      "position": [
+        -180,
+        -654
+      ],
+      "label": "排球场入口"
+    },
+    {
+      "id": "TennisCourt_Entrance",
+      "position": [
+        -177,
+        -627
+      ],
+      "label": "网球场入口"
+    },
+    {
+      "id": "Road_Node_CultureSquare_Access",
+      "position": [
+        -215.48507707445063,
+        -530.4116103640538
+      ],
+      "label": "文化广场接入口"
+    },
+    {
+      "id": "CultureSquare_Entrance",
+      "position": [
+        -236,
+        -545
+      ],
+      "label": "文化广场入口"
+    },
+    {
+      "id": "Road_Node_OutdoorSportsArea_Access",
+      "position": [
+        -160,
+        -652
+      ],
+      "label": "运动场接入口"
+    },
+    {
+      "id": "OutdoorSportsArea_Entrance",
+      "position": [
+        -166,
+        -652
+      ],
+      "label": "运动场入口"
+    },
+    {
+      "id": "SouthGate_Entrance",
+      "position": [
+        0,
+        2
+      ],
+      "label": "南大门入口"
+    },
+    {
+      "id": "NorthGate_Entrance",
+      "position": [
+        170,
+        -712
+      ],
+      "label": "北大门入口"
+    },
+    {
+      "id": "WestGate_Entrance",
+      "position": [
+        -597,
+        -340
+      ],
+      "label": "西大门入口"
+    }
+  ],
+  "edges": [
+    {
+      "id": "MainRoad_SouthGate_SouthGateInside",
+      "from": "Road_Node_SouthGate",
+      "to": "Road_Node_SouthGateInside",
+      "kind": "MainRoad",
+      "width": 1
+    },
+    {
+      "id": "MainRoad_SouthGateInside_SouthMain",
+      "from": "Road_Node_SouthGateInside",
+      "to": "Road_Node_SouthMain",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_SouthMain_LakeSouth",
+      "from": "Road_Node_SouthMain",
+      "to": "Road_Node_LakeSouth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_SouthMain_SouthEast",
+      "from": "Road_Node_SouthMain",
+      "to": "Road_Node_SouthEast",
+      "kind": "MainRoad",
+      "width": 11
+    },
+    {
+      "id": "MainRoad_SouthOuterEast_EastSouthSpine",
+      "from": "Road_Node_SouthOuterEast",
+      "to": "Road_Node_EastSouthSpine",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_LakeSouth_SouthWestBranch",
+      "from": "Road_Node_LakeSouth",
+      "to": "Road_Node_SouthWestBranch",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_SouthWestBranch_LakeSouthWest",
+      "from": "Road_Node_SouthWestBranch",
+      "to": "Road_Node_LakeSouthWest",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_LakeSouth_EastSouth",
+      "from": "Road_Node_LakeSouth",
+      "to": "Road_Node_EastSouth",
+      "kind": "MainRoad",
+      "width": 11
+    },
+    {
+      "id": "MainRoad_EastSouth_EastSouthSpine",
+      "from": "Road_Node_EastSouth",
+      "to": "Road_Node_EastSouthSpine",
+      "kind": "MainRoad",
+      "width": 11
+    },
+    {
+      "id": "MainRoad_EastSouth_EastSouthBend",
+      "from": "Road_Node_EastSouth",
+      "to": "Road_Node_EastSouthBend",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_EastSouthBend_LakeEastBend",
+      "from": "Road_Node_EastSouthBend",
+      "to": "Road_Node_LakeEastBend",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_LakeEastBend_LakeEast",
+      "from": "Road_Node_LakeEastBend",
+      "to": "Road_Node_LakeEast",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_EastSouthSpine_EastSpineLower",
+      "from": "Road_Node_EastSouthSpine",
+      "to": "Road_Node_EastSpineLower",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_EastSpineLower_EastSpineMiddle",
+      "from": "Road_Node_EastSpineLower",
+      "to": "Road_Node_EastSpineMiddle",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_EastSouthOuter_EastOuterLower",
+      "from": "Road_Node_EastSouthOuter",
+      "to": "Road_Node_EastOuterLower",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_EastOuterLower_EastOuterMiddle",
+      "from": "Road_Node_EastOuterLower",
+      "to": "Road_Node_EastOuterMiddle",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_EastOuterMiddle_EastOuterUpper",
+      "from": "Road_Node_EastOuterMiddle",
+      "to": "Road_Node_EastOuterUpper",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_LakeEast_EastSpineLower",
+      "from": "Road_Node_LakeEast",
+      "to": "Road_Node_EastSpineLower",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_EastTeaching_EastSpineMiddle",
+      "from": "Road_Node_EastTeaching",
+      "to": "Road_Node_EastSpineMiddle",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_EastSpineMiddle_EastOuterMiddle",
+      "from": "Road_Node_EastSpineMiddle",
+      "to": "Road_Node_EastOuterMiddle",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_LakeNorth_EastNorthBend",
+      "from": "Road_Node_LakeNorth",
+      "to": "Road_Node_EastNorthBend",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_EastNorthBend_EastSpineUpper",
+      "from": "Road_Node_EastNorthBend",
+      "to": "Road_Node_EastSpineUpper",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_EastSpineUpper_EastOuterUpper",
+      "from": "Road_Node_EastSpineUpper",
+      "to": "Road_Node_EastOuterUpper",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_LakeSouthWest_LakeWestSouth",
+      "from": "Road_Node_LakeSouthWest",
+      "to": "Road_Node_LakeWestSouth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_LakeWestSouth_LakeWest_segment_1",
+      "from": "Road_Node_LakeWestSouth",
+      "to": "Road_Node_DiningSouthEast",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_LakeWestSouth_LakeWest_segment_2",
+      "from": "Road_Node_DiningSouthEast",
+      "to": "Road_Node_LakeWest",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_LakeWest_LakeWestBend",
+      "from": "Road_Node_LakeWest",
+      "to": "Road_Node_LakeWestBend",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_LakeWestBend_LakeWestNorth",
+      "from": "Road_Node_LakeWestBend",
+      "to": "Road_Node_LakeWestNorth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_LakeWestNorth_LakeNorthWest",
+      "from": "Road_Node_LakeWestNorth",
+      "to": "Road_Node_LakeNorthWest",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_Sports_LakeNorth",
+      "from": "Road_Node_Sports",
+      "to": "Road_Node_LakeNorth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestArea_LakeWest",
+      "from": "Road_Node_WestArea",
+      "to": "Road_Node_LakeWest",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestInnerSouth_WestArea_segment_1",
+      "from": "Road_Node_WestInnerSouth",
+      "to": "Road_Node_DiningSouthWest",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestInnerSouth_WestArea_segment_2",
+      "from": "Road_Node_DiningSouthWest",
+      "to": "Road_Node_WestArea",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestArea_WestInnerNorth",
+      "from": "Road_Node_WestArea",
+      "to": "Road_Node_WestInnerNorth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestGate_WestOuterNorth",
+      "from": "Road_Node_WestGate",
+      "to": "Road_Node_WestOuterNorth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestToLake_LakeWestNorth",
+      "from": "Road_Node_WestToLake",
+      "to": "Road_Node_LakeWestNorth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestOuterNorth_WestOuterTop",
+      "from": "Road_Node_WestOuterNorth",
+      "to": "Road_Node_WestOuterTop",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestInnerNorth_WestInnerTop",
+      "from": "Road_Node_WestInnerNorth",
+      "to": "Road_Node_WestInnerTop",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestOuterTop_WestInnerTop",
+      "from": "Road_Node_WestOuterTop",
+      "to": "Road_Node_WestInnerTop",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestTop_SportsApproachNorth_segment_1",
+      "from": "Road_Node_WestTop",
+      "to": "Road_Node_OutdoorSportsAccess",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestTop_SportsApproachNorth_segment_2",
+      "from": "Road_Node_OutdoorSportsAccess",
+      "to": "Road_Node_SportsApproachNorth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestToLake_CultureSouthEast",
+      "from": "Road_Node_WestToLake",
+      "to": "Road_Node_CultureSouthEast",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_SportsApproachSouth_SportsApproachNorth",
+      "from": "Road_Node_SportsApproachSouth",
+      "to": "Road_Node_SportsApproachNorth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_SportsApproachNorth_SportsWest",
+      "from": "Road_Node_SportsApproachNorth",
+      "to": "Road_Node_SportsWest",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_SportsNorth_NorthCenter",
+      "from": "Road_Node_SportsNorth",
+      "to": "Road_Node_NorthCenter",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_NorthCenter_NorthGateInside",
+      "from": "Road_Node_NorthCenter",
+      "to": "Road_Node_NorthGateInside",
+      "kind": "MainRoad",
+      "width": 7
+    },
+    {
+      "id": "MainRoad_NorthGateInside_NorthGate",
+      "from": "Road_Node_NorthGateInside",
+      "to": "Road_Node_NorthGate",
+      "kind": "MainRoad",
+      "width": 1
+    },
+    {
+      "id": "WalkPath_OutdoorSports_Spine_0",
+      "from": "Road_Node_CourtWalkNorth",
+      "to": "Road_Node_CourtWalkMiddle",
+      "kind": "WalkPath",
+      "width": 2
+    },
+    {
+      "id": "WalkPath_OutdoorSports_Spine_2",
+      "from": "Road_Node_CourtWalkSouth",
+      "to": "Road_Node_OutdoorSportsAccess",
+      "kind": "WalkPath",
+      "width": 2
+    },
+    {
+      "id": "MainRoad_NorthCenter_NorthEastLink",
+      "from": "Road_Node_NorthCenter",
+      "to": "Road_Node_NorthEastLink",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_EastNorth_EastNorthBend",
+      "from": "Road_Node_EastNorth",
+      "to": "Road_Node_EastNorthBend",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_NorthEastLink_TeachingGWest",
+      "from": "Road_Node_NorthEastLink",
+      "to": "Road_Node_TeachingGWest",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_TeachingGWest_TeachingGNorth",
+      "from": "Road_Node_TeachingGWest",
+      "to": "Road_Node_TeachingGNorth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_TeachingGNorth_NorthOuterTop",
+      "from": "Road_Node_TeachingGNorth",
+      "to": "Road_Node_NorthOuterTop",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_NorthOuterTop_NorthOuter",
+      "from": "Road_Node_NorthOuterTop",
+      "to": "Road_Node_NorthOuter",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_NorthOuter_EastNorthOuter",
+      "from": "Road_Node_NorthOuter",
+      "to": "Road_Node_EastNorthOuter",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_EastNorthOuter_TeachingGEast",
+      "from": "Road_Node_EastNorthOuter",
+      "to": "Road_Node_TeachingGEast",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_EastNorthOuter_EastOuterUpper",
+      "from": "Road_Node_EastNorthOuter",
+      "to": "Road_Node_EastOuterUpper",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestInnerSouth_LakeSouthWest",
+      "from": "Road_Node_WestInnerSouth",
+      "to": "Road_Node_LakeSouthWest",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_LakeEast_EastTeaching_a_JingYeBuilding",
+      "from": "Road_Node_LakeEast",
+      "to": "Road_Node_JingYe",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_LakeEast_EastTeaching_b_JingYeBuilding",
+      "from": "Road_Node_JingYe",
+      "to": "Road_Node_EastTeaching",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_JingYeBuilding",
+      "from": "Road_Node_JingYe",
+      "to": "JingYeBuilding_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_EastSpineMiddle_EastSpineUpper_a_Library",
+      "from": "Road_Node_EastSpineMiddle",
+      "to": "Road_Node_Library_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_EastSpineMiddle_EastSpineUpper_b_Library",
+      "from": "Road_Node_Library_Access",
+      "to": "Road_Node_EastSpineUpper",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_Library",
+      "from": "Road_Node_Library_Access",
+      "to": "Library_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "WalkPath_LeQunBuilding",
+      "from": "Road_Node_LakeEastBend",
+      "to": "LeQunBuilding_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_EastTeaching_LakeNorth_a_RongYeBuilding",
+      "from": "Road_Node_EastTeaching",
+      "to": "Road_Node_RongYeBuilding_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_EastTeaching_LakeNorth_b_RongYeBuilding",
+      "from": "Road_Node_RongYeBuilding_Access",
+      "to": "Road_Node_LakeNorth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_RongYeBuilding",
+      "from": "Road_Node_RongYeBuilding_Access",
+      "to": "RongYeBuilding_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_EastSpineLower_EastOuterLower_a_ZhenZhiBuilding",
+      "from": "Road_Node_EastSpineLower",
+      "to": "Road_Node_ZhenZhiBuilding_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_EastSpineLower_EastOuterLower_b_ZhenZhiBuilding",
+      "from": "Road_Node_ZhenZhiBuilding_Access",
+      "to": "Road_Node_EastOuterLower",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_ZhenZhiBuilding",
+      "from": "Road_Node_ZhenZhiBuilding_Access",
+      "to": "ZhenZhiBuilding_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_EastSouthSpine_EastSouthOuter_a_AIEngineering",
+      "from": "Road_Node_EastSouthSpine",
+      "to": "Road_Node_AIEngineering_Access",
+      "kind": "MainRoad",
+      "width": 11
+    },
+    {
+      "id": "MainRoad_EastSouthSpine_EastSouthOuter_b_AIEngineering",
+      "from": "Road_Node_AIEngineering_Access",
+      "to": "Road_Node_EastSouthOuter",
+      "kind": "MainRoad",
+      "width": 11
+    },
+    {
+      "id": "WalkPath_AIEngineering",
+      "from": "Road_Node_AIEngineering_Access",
+      "to": "AIEngineering_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_SouthEast_SouthOuterEast_a_ZhuYuanHu",
+      "from": "Road_Node_SouthEast",
+      "to": "Road_Node_ZhuYuanHu_Access",
+      "kind": "MainRoad",
+      "width": 11
+    },
+    {
+      "id": "MainRoad_SouthEast_SouthOuterEast_b_ZhuYuanHu",
+      "from": "Road_Node_ZhuYuanHu_Access",
+      "to": "Road_Node_SouthOuterEast",
+      "kind": "MainRoad",
+      "width": 11
+    },
+    {
+      "id": "WalkPath_ZhuYuanHu",
+      "from": "Road_Node_ZhuYuanHu_Access",
+      "to": "ZhuYuanHu_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_TeachingGNorth_TeachingGEast_a_FacultyApartment",
+      "from": "Road_Node_TeachingGNorth",
+      "to": "Road_Node_FacultyApartment_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_TeachingGNorth_TeachingGEast_b_FacultyApartment",
+      "from": "Road_Node_FacultyApartment_Access",
+      "to": "Road_Node_TeachingGEast",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_FacultyApartment",
+      "from": "Road_Node_FacultyApartment_Access",
+      "to": "FacultyApartment_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_LakeSouthWest_SouthWest_a_AcademicExchange",
+      "from": "Road_Node_LakeSouthWest",
+      "to": "Road_Node_AcademicExchange_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_AcademicExchange",
+      "from": "Road_Node_AcademicExchange_Access",
+      "to": "AcademicExchange_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_SouthWest_SouthMain_a_TeacherDevelopment",
+      "from": "Road_Node_SouthWest",
+      "to": "Road_Node_TeacherDevelopment_Access",
+      "kind": "MainRoad",
+      "width": 11
+    },
+    {
+      "id": "WalkPath_TeacherDevelopment",
+      "from": "Road_Node_TeacherDevelopment_Access",
+      "to": "TeacherDevelopment_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_SouthWest_SouthMain_b_TeacherDevelopment_a_InnovationCollege",
+      "from": "Road_Node_TeacherDevelopment_Access",
+      "to": "Road_Node_InnovationCollege_Access",
+      "kind": "MainRoad",
+      "width": 11
+    },
+    {
+      "id": "MainRoad_SouthWest_SouthMain_b_TeacherDevelopment_b_InnovationCollege",
+      "from": "Road_Node_InnovationCollege_Access",
+      "to": "Road_Node_SouthMain",
+      "kind": "MainRoad",
+      "width": 11
+    },
+    {
+      "id": "WalkPath_InnovationCollege",
+      "from": "Road_Node_InnovationCollege_Access",
+      "to": "InnovationCollege_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "WalkPath_Administration",
+      "from": "Road_Node_LakeSouth",
+      "to": "Administration_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_LakeNorthWest_Sports_b_SportsBuilding",
+      "from": "Road_Node_SportsBuilding_Access",
+      "to": "Road_Node_Sports",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_SportsBuilding",
+      "from": "Road_Node_SportsBuilding_Access",
+      "to": "SportsBuilding_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_NorthEastLink_EastNorth_a_AviationLab",
+      "from": "Road_Node_NorthEastLink",
+      "to": "Road_Node_AviationLab_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_NorthEastLink_EastNorth_b_AviationLab",
+      "from": "Road_Node_AviationLab_Access",
+      "to": "Road_Node_EastNorth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_AviationLab",
+      "from": "Road_Node_AviationLab_Access",
+      "to": "AviationLab_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_WestOuterNorth_WestInnerNorth_a_DormitoryArea",
+      "from": "Road_Node_WestOuterNorth",
+      "to": "Road_Node_DormitoryArea_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestOuterNorth_WestInnerNorth_b_DormitoryArea",
+      "from": "Road_Node_DormitoryArea_Access",
+      "to": "Road_Node_WestInnerNorth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_DormitoryArea",
+      "from": "Road_Node_DormitoryArea_Access",
+      "to": "DormitoryArea_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_WestGate_WestArea_a_DormitoryWestMiddle",
+      "from": "Road_Node_WestGate",
+      "to": "Road_Node_DormitoryWestMiddle_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestGate_WestArea_b_DormitoryWestMiddle",
+      "from": "Road_Node_DormitoryWestMiddle_Access",
+      "to": "Road_Node_WestArea",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_DormitoryWestMiddle",
+      "from": "Road_Node_DormitoryWestMiddle_Access",
+      "to": "DormitoryWestMiddle_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_WestGate_WestOuterSouth_a_DormitoryWestSouth",
+      "from": "Road_Node_WestGate",
+      "to": "Road_Node_DormitoryWestSouth_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestGate_WestOuterSouth_b_DormitoryWestSouth",
+      "from": "Road_Node_DormitoryWestSouth_Access",
+      "to": "Road_Node_WestOuterSouth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_DormitoryWestSouth",
+      "from": "Road_Node_DormitoryWestSouth_Access",
+      "to": "DormitoryWestSouth_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_WestInnerNorth_WestToLake_a_DormitoryWestInner",
+      "from": "Road_Node_WestInnerNorth",
+      "to": "Road_Node_DormitoryWestInner_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestInnerNorth_WestToLake_b_DormitoryWestInner",
+      "from": "Road_Node_DormitoryWestInner_Access",
+      "to": "Road_Node_WestToLake",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_DormitoryWestInner",
+      "from": "Road_Node_DormitoryWestInner_Access",
+      "to": "DormitoryWestInner_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_TeachingGEast_EastNorth_a_TeachingG",
+      "from": "Road_Node_TeachingGEast",
+      "to": "Road_Node_TeachingG_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_TeachingGEast_EastNorth_b_TeachingG",
+      "from": "Road_Node_TeachingG_Access",
+      "to": "Road_Node_EastNorth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_TeachingG",
+      "from": "Road_Node_TeachingG_Access",
+      "to": "TeachingG_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "WalkPath_DormitoryBuilding2",
+      "from": "Road_Node_LakeWestBend",
+      "to": "DormitoryBuilding2_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_DiningSouthWest_DiningSouthEast_a_DiningArea",
+      "from": "Road_Node_DiningSouthWest",
+      "to": "Road_Node_DiningArea_Access",
+      "kind": "MainRoad",
+      "width": 6
+    },
+    {
+      "id": "MainRoad_DiningSouthWest_DiningSouthEast_b_DiningArea",
+      "from": "Road_Node_DiningArea_Access",
+      "to": "Road_Node_DiningSouthEast",
+      "kind": "MainRoad",
+      "width": 6
+    },
+    {
+      "id": "WalkPath_DiningArea",
+      "from": "Road_Node_DiningArea_Access",
+      "to": "DiningArea_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_WestInnerSouth_LakeWestSouth_a_B1Apartment",
+      "from": "Road_Node_WestInnerSouth",
+      "to": "Road_Node_B1Apartment_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestInnerSouth_LakeWestSouth_b_B1Apartment",
+      "from": "Road_Node_B1Apartment_Access",
+      "to": "Road_Node_LakeWestSouth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_B1Apartment",
+      "from": "Road_Node_B1Apartment_Access",
+      "to": "B1Apartment_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_WestOuterSouth_WestInnerSouth_a_B2Apartment",
+      "from": "Road_Node_WestOuterSouth",
+      "to": "Road_Node_B2Apartment_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestOuterSouth_WestInnerSouth_b_B2Apartment",
+      "from": "Road_Node_B2Apartment_Access",
+      "to": "Road_Node_WestInnerSouth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_B2Apartment",
+      "from": "Road_Node_B2Apartment_Access",
+      "to": "B2Apartment_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_LakeSouthWest_SouthWest_b_AcademicExchange_a_InnovationCenter",
+      "from": "Road_Node_AcademicExchange_Access",
+      "to": "Road_Node_InnovationCenter_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_LakeSouthWest_SouthWest_b_AcademicExchange_b_InnovationCenter",
+      "from": "Road_Node_InnovationCenter_Access",
+      "to": "Road_Node_SouthWest",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_InnovationCenter",
+      "from": "Road_Node_InnovationCenter_Access",
+      "to": "InnovationCenter_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_WestInnerTop_WestTop_a_CourierCenter",
+      "from": "Road_Node_WestInnerTop",
+      "to": "Road_Node_CourierCenter_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_WestInnerTop_WestTop_b_CourierCenter",
+      "from": "Road_Node_CourierCenter_Access",
+      "to": "Road_Node_WestTop",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_CourierCenter",
+      "from": "Road_Node_CourierCenter_Access",
+      "to": "CourierCenter_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_SportsWest_SportsNorth_a_LogisticsCenter",
+      "from": "Road_Node_SportsWest",
+      "to": "Road_Node_LogisticsCenter_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_SportsWest_SportsNorth_b_LogisticsCenter",
+      "from": "Road_Node_LogisticsCenter_Access",
+      "to": "Road_Node_SportsNorth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_LogisticsCenter",
+      "from": "Road_Node_LogisticsCenter_Access",
+      "to": "LogisticsCenter_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_LakeNorthWest_Sports_a_SportsBuilding_a_NewSportsField",
+      "from": "Road_Node_LakeNorthWest",
+      "to": "Road_Node_NewSportsField_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_NewSportsField",
+      "from": "Road_Node_NewSportsField_Access",
+      "to": "NewSportsField_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_LakeNorthWest_Sports_a_SportsBuilding_b_NewSportsField_a_OldSportsField",
+      "from": "Road_Node_NewSportsField_Access",
+      "to": "Road_Node_OldSportsField_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_LakeNorthWest_Sports_a_SportsBuilding_b_NewSportsField_b_OldSportsField",
+      "from": "Road_Node_OldSportsField_Access",
+      "to": "Road_Node_SportsBuilding_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_OldSportsField",
+      "from": "Road_Node_OldSportsField_Access",
+      "to": "OldSportsField_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "WalkPath_BasketballCourt",
+      "from": "Road_Node_CourtWalkNorth",
+      "to": "BasketballCourt_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "WalkPath_VolleyballCourt",
+      "from": "Road_Node_CourtWalkMiddle",
+      "to": "VolleyballCourt_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "WalkPath_TennisCourt",
+      "from": "Road_Node_CourtWalkSouth",
+      "to": "TennisCourt_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "MainRoad_CultureSouthEast_SportsApproachSouth_a_CultureSquare",
+      "from": "Road_Node_CultureSouthEast",
+      "to": "Road_Node_CultureSquare_Access",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "MainRoad_CultureSouthEast_SportsApproachSouth_b_CultureSquare",
+      "from": "Road_Node_CultureSquare_Access",
+      "to": "Road_Node_SportsApproachSouth",
+      "kind": "MainRoad",
+      "width": 9
+    },
+    {
+      "id": "WalkPath_CultureSquare",
+      "from": "Road_Node_CultureSquare_Access",
+      "to": "CultureSquare_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "WalkPath_OutdoorSports_Spine_1_a_OutdoorSportsArea",
+      "from": "Road_Node_CourtWalkMiddle",
+      "to": "Road_Node_OutdoorSportsArea_Access",
+      "kind": "WalkPath",
+      "width": 2
+    },
+    {
+      "id": "WalkPath_OutdoorSports_Spine_1_b_OutdoorSportsArea",
+      "from": "Road_Node_OutdoorSportsArea_Access",
+      "to": "Road_Node_CourtWalkSouth",
+      "kind": "WalkPath",
+      "width": 2
+    },
+    {
+      "id": "WalkPath_OutdoorSportsArea",
+      "from": "Road_Node_OutdoorSportsArea_Access",
+      "to": "OutdoorSportsArea_Entrance",
+      "width": 2,
+      "kind": "WalkPath"
+    },
+    {
+      "id": "WalkPath_SouthGate_Entrance",
+      "from": "SouthGate_Entrance",
+      "to": "Road_Node_SouthGate",
+      "kind": "WalkPath",
+      "width": 1
+    },
+    {
+      "id": "WalkPath_NorthGate_Entrance",
+      "from": "NorthGate_Entrance",
+      "to": "Road_Node_NorthGate",
+      "kind": "WalkPath",
+      "width": 1
+    },
+    {
+      "id": "WalkPath_WestGate_Entrance",
+      "from": "WestGate_Entrance",
+      "to": "Road_Node_WestGate",
+      "kind": "WalkPath",
+      "width": 1
+    }
+  ],
+  "entrances": [
+    {
+      "id": "JingYeBuilding_Entrance",
+      "label": "敬业楼",
+      "buildingId": "JingYeBuilding",
+      "nodeId": "JingYeBuilding_Entrance",
+      "position": [
+        179,
+        0.12,
+        -300.555556
+      ],
+      "provisional": false
+    },
+    {
+      "id": "Library_Entrance",
+      "label": "图书馆",
+      "buildingId": "Library",
+      "nodeId": "Library_Entrance",
+      "position": [
+        348,
+        0.12,
+        -413.555556
+      ],
+      "provisional": false
+    },
+    {
+      "id": "LeQunBuilding_Entrance",
+      "label": "乐群楼",
+      "buildingId": "LeQunBuilding",
+      "nodeId": "LeQunBuilding_Entrance",
+      "position": [
+        195.8913148880005,
+        0.12,
+        -193
+      ],
+      "provisional": false
+    },
+    {
+      "id": "RongYeBuilding_Entrance",
+      "label": "荣业楼",
+      "buildingId": "RongYeBuilding",
+      "nodeId": "RongYeBuilding_Entrance",
+      "position": [
+        203.3232753276825,
+        0.12,
+        -426
+      ],
+      "provisional": false
+    },
+    {
+      "id": "ZhenZhiBuilding_Entrance",
+      "label": "真知楼",
+      "buildingId": "ZhenZhiBuilding",
+      "nodeId": "ZhenZhiBuilding_Entrance",
+      "position": [
+        350.19575222816417,
+        0.12,
+        -313
+      ],
+      "provisional": true
+    },
+    {
+      "id": "AIEngineering_Entrance",
+      "label": "人工智能工程学院",
+      "buildingId": "AIEngineering",
+      "nodeId": "AIEngineering_Entrance",
+      "position": [
+        350.19575222816417,
+        0.12,
+        -193
+      ],
+      "provisional": true
+    },
+    {
+      "id": "ZhuYuanHu_Entrance",
+      "label": "竹苑湖楼",
+      "buildingId": "ZhuYuanHu",
+      "nodeId": "ZhuYuanHu_Entrance",
+      "position": [
+        153,
+        0.12,
+        -74.19575222816417
+      ],
+      "provisional": true
+    },
+    {
+      "id": "FacultyApartment_Entrance",
+      "label": "教师公寓",
+      "buildingId": "FacultyApartment",
+      "nodeId": "FacultyApartment_Entrance",
+      "position": [
+        438,
+        0.12,
+        -583.1957522281641
+      ],
+      "provisional": true
+    },
+    {
+      "id": "AcademicExchange_Entrance",
+      "label": "学术交流中心",
+      "buildingId": "AcademicExchange",
+      "nodeId": "AcademicExchange_Entrance",
+      "position": [
+        -163,
+        0.12,
+        -96.19575222816417
+      ],
+      "provisional": true
+    },
+    {
+      "id": "TeacherDevelopment_Entrance",
+      "label": "教师发展中心",
+      "buildingId": "TeacherDevelopment",
+      "nodeId": "TeacherDevelopment_Entrance",
+      "position": [
+        -163,
+        0.12,
+        -63.19575222816417
+      ],
+      "provisional": true
+    },
+    {
+      "id": "InnovationCollege_Entrance",
+      "label": "创新发展学院",
+      "buildingId": "InnovationCollege",
+      "nodeId": "InnovationCollege_Entrance",
+      "position": [
+        -65,
+        0.12,
+        -63.19575222816417
+      ],
+      "provisional": true
+    },
+    {
+      "id": "Administration_Entrance",
+      "label": "行政楼",
+      "buildingId": "Administration",
+      "nodeId": "Administration_Entrance",
+      "position": [
+        0,
+        0.12,
+        -144.19575222816417
+      ],
+      "provisional": true
+    },
+    {
+      "id": "SportsBuilding_Entrance",
+      "label": "体育馆",
+      "buildingId": "SportsBuilding",
+      "nodeId": "SportsBuilding_Entrance",
+      "position": [
+        76.00000000000001,
+        0.12,
+        -518.425
+      ],
+      "provisional": true
+    },
+    {
+      "id": "AviationLab_Entrance",
+      "label": "航空实验楼",
+      "buildingId": "AviationLab",
+      "nodeId": "AviationLab_Entrance",
+      "position": [
+        155,
+        0.12,
+        -555.3915044563283
+      ],
+      "provisional": true
+    },
+    {
+      "id": "DormitoryArea_Entrance",
+      "label": "西北宿舍区",
+      "buildingId": "DormitoryArea",
+      "nodeId": "DormitoryArea_Entrance",
+      "position": [
+        -500,
+        0.12,
+        -539.5
+      ],
+      "provisional": true
+    },
+    {
+      "id": "DormitoryWestMiddle_Entrance",
+      "label": "西侧宿舍区",
+      "buildingId": "DormitoryWestMiddle",
+      "nodeId": "DormitoryWestMiddle_Entrance",
+      "position": [
+        -500,
+        0.12,
+        -392.5
+      ],
+      "provisional": true
+    },
+    {
+      "id": "DormitoryWestSouth_Entrance",
+      "label": "西南宿舍区",
+      "buildingId": "DormitoryWestSouth",
+      "nodeId": "DormitoryWestSouth_Entrance",
+      "position": [
+        -500,
+        0.12,
+        -241.5
+      ],
+      "provisional": true
+    },
+    {
+      "id": "DormitoryWestInner_Entrance",
+      "label": "西北内侧宿舍区",
+      "buildingId": "DormitoryWestInner",
+      "nodeId": "DormitoryWestInner_Entrance",
+      "position": [
+        -370,
+        0.12,
+        -539.875
+      ],
+      "provisional": true
+    },
+    {
+      "id": "TeachingG_Entrance",
+      "label": "教学楼 G 区",
+      "buildingId": "TeachingG",
+      "nodeId": "TeachingG_Entrance",
+      "position": [
+        319,
+        0.12,
+        -581.3232747912407
+      ],
+      "provisional": false
+    },
+    {
+      "id": "DormitoryBuilding2_Entrance",
+      "label": "宿舍区2栋",
+      "buildingId": "DormitoryBuilding2",
+      "nodeId": "DormitoryBuilding2_Entrance",
+      "position": [
+        -342,
+        0.12,
+        -432
+      ],
+      "provisional": true
+    },
+    {
+      "id": "DiningArea_Entrance",
+      "label": "1918 美食广场",
+      "buildingId": "DiningArea",
+      "nodeId": "DiningArea_Entrance",
+      "position": [
+        -353,
+        0.12,
+        -273
+      ],
+      "provisional": false
+    },
+    {
+      "id": "B1Apartment_Entrance",
+      "label": "B1 公寓",
+      "buildingId": "B1Apartment",
+      "nodeId": "B1Apartment_Entrance",
+      "position": [
+        -350,
+        0.12,
+        -217.19575222816417
+      ],
+      "provisional": true
+    },
+    {
+      "id": "B2Apartment_Entrance",
+      "label": "B2 公寓",
+      "buildingId": "B2Apartment",
+      "nodeId": "B2Apartment_Entrance",
+      "position": [
+        -489,
+        0.12,
+        -172.19575222816417
+      ],
+      "provisional": true
+    },
+    {
+      "id": "InnovationCenter_Entrance",
+      "label": "大学生创新活动中心",
+      "buildingId": "InnovationCenter",
+      "nodeId": "InnovationCenter_Entrance",
+      "position": [
+        -296,
+        0.12,
+        -64.5
+      ],
+      "provisional": true
+    },
+    {
+      "id": "CourierCenter_Entrance",
+      "label": "快递服务中心",
+      "buildingId": "CourierCenter",
+      "nodeId": "CourierCenter_Entrance",
+      "position": [
+        -295,
+        0.12,
+        -647.3915044563283
+      ],
+      "provisional": true
+    },
+    {
+      "id": "LogisticsCenter_Entrance",
+      "label": "后勤服务中心",
+      "buildingId": "LogisticsCenter",
+      "nodeId": "LogisticsCenter_Entrance",
+      "position": [
+        -38,
+        0.12,
+        -656.3915044563283
+      ],
+      "provisional": true
+    },
+    {
+      "id": "NewSportsField_Entrance",
+      "label": "新体育场",
+      "buildingId": "NewSportsField",
+      "nodeId": "NewSportsField_Entrance",
+      "position": [
+        -72,
+        0.12,
+        -500
+      ],
+      "provisional": true
+    },
+    {
+      "id": "OldSportsField_Entrance",
+      "label": "老体育场",
+      "buildingId": "OldSportsField",
+      "nodeId": "OldSportsField_Entrance",
+      "position": [
+        -5,
+        0.12,
+        -500
+      ],
+      "provisional": true
+    },
+    {
+      "id": "BasketballCourt_Entrance",
+      "nodeId": "BasketballCourt_Entrance",
+      "buildingId": "BasketballCourt",
+      "label": "篮球场",
+      "position": [
+        -177,
+        0.12,
+        -682
+      ],
+      "provisional": true
+    },
+    {
+      "id": "VolleyballCourt_Entrance",
+      "nodeId": "VolleyballCourt_Entrance",
+      "buildingId": "VolleyballCourt",
+      "label": "排球场",
+      "position": [
+        -180,
+        0.12,
+        -654
+      ],
+      "provisional": true
+    },
+    {
+      "id": "TennisCourt_Entrance",
+      "nodeId": "TennisCourt_Entrance",
+      "buildingId": "TennisCourt",
+      "label": "网球场",
+      "position": [
+        -177,
+        0.12,
+        -627
+      ],
+      "provisional": true
+    },
+    {
+      "id": "CultureSquare_Entrance",
+      "nodeId": "CultureSquare_Entrance",
+      "buildingId": "CultureSquare",
+      "label": "文化广场",
+      "position": [
+        -236,
+        0.12,
+        -545
+      ],
+      "provisional": true
+    },
+    {
+      "id": "OutdoorSportsArea_Entrance",
+      "nodeId": "OutdoorSportsArea_Entrance",
+      "buildingId": "OutdoorSportsArea",
+      "label": "运动场",
+      "position": [
+        -166,
+        0.12,
+        -652
+      ],
+      "provisional": true
+    },
+    {
+      "id": "SouthGate_Entrance",
+      "label": "南大门",
+      "buildingId": "SouthGate",
+      "nodeId": "SouthGate_Entrance",
+      "position": [
+        0,
+        0.12,
+        2
+      ]
+    },
+    {
+      "id": "NorthGate_Entrance",
+      "label": "北大门",
+      "buildingId": "NorthGate",
+      "nodeId": "NorthGate_Entrance",
+      "position": [
+        170,
+        0.12,
+        -712
+      ]
+    },
+    {
+      "id": "WestGate_Entrance",
+      "label": "西大门",
+      "buildingId": "WestGate",
+      "nodeId": "WestGate_Entrance",
+      "position": [
+        -597,
+        0.12,
+        -340
+      ]
+    }
+  ]
+}
