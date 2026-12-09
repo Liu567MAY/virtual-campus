@@ -1,6 +1,6 @@
 # Virtual Campus
 
-#项目想法暂时超过本人能力，暂时搁置
+# 项目想法暂时超过本人能力，暂时搁置
 
 
 3D virtual campus project with a Vue 3 + Three.js frontend, Spring Boot backend, FastAPI AI service, and supporting database/deployment assets.
